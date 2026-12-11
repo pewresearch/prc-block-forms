@@ -16,6 +16,7 @@ import { __ } from '@wordpress/i18n';
  */
 import ResponsesApp from '../response-admin/app';
 import '../response-admin/style.scss';
+import AnalyticsPanel from '../form-analytics/panel';
 
 function FormResponsesPanel() {
 	const { postType, postId } = useSelect(
@@ -37,10 +38,15 @@ function FormResponsesPanel() {
 				name="prc-form-responses"
 				title={__('Responses', 'prc-block-forms')}
 			>
-				<Button variant="secondary" onClick={() => setOpen(true)}>
+				<Button
+					__next40pxDefaultSize
+					variant="secondary"
+					onClick={() => setOpen(true)}
+				>
 					{__('Review responses', 'prc-block-forms')}
 				</Button>
 			</PluginDocumentSettingPanel>
+			<AnalyticsPanel formId={postId} />
 			{open && (
 				<Modal
 					title={__('Form Responses', 'prc-block-forms')}

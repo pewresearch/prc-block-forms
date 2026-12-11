@@ -4,7 +4,6 @@ import { addFilter } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
 
 import getFormActions from './actions';
-import getFormFields, { getDefaultVisibleFields } from './fields';
 import FormResponsesModal from './form-responses-modal';
 import './style.scss';
 
@@ -22,6 +21,13 @@ function isFormList() {
 
 function canViewResponses() {
 	return !!window?.prcWpAdminDataview?.forms?.canViewResponses;
+}
+
+function getDefaultVisibleFields() {
+	if (!canViewResponses()) {
+		return ['action', 'status', 'date'];
+	}
+	return ['action', 'responses', 'unread', 'completion', 'status', 'date'];
 }
 
 function emitPageExtra(type, payload) {
@@ -63,7 +69,11 @@ function FormFills() {
 				)}
 			</span>
 			<HeaderActionsFill>
-				<Button variant="primary" href={newFormUrl}>
+				<Button
+					__next40pxDefaultSize
+					variant="primary"
+					href={newFormUrl}
+				>
 					{__('Add New Form', 'prc-block-forms')}
 				</Button>
 			</HeaderActionsFill>
@@ -73,19 +83,6 @@ function FormFills() {
 		</>
 	);
 }
-
-addFilter('prcWpAdminDataview.fields', 'prc-block-forms/fields', (fields) => {
-	if (!isFormList()) {
-		return fields;
-	}
-	return [
-		...fields,
-		...getFormFields({
-			onOpenResponses: (item) => emitPageExtra('form-responses', item),
-			canViewResponses: canViewResponses(),
-		}),
-	];
-});
 
 addFilter('prcWpAdminDataview.actions', 'prc-block-forms/actions', (actions) =>
 	isFormList()
@@ -100,8 +97,7 @@ addFilter('prcWpAdminDataview.actions', 'prc-block-forms/actions', (actions) =>
 addFilter(
 	'prcWpAdminDataview.defaultVisibleFields',
 	'prc-block-forms/default-fields',
-	(fields) =>
-		isFormList() ? getDefaultVisibleFields(canViewResponses()) : fields
+	(fields) => (isFormList() ? getDefaultVisibleFields() : fields)
 );
 
 addFilter(
@@ -122,6 +118,8 @@ addFilter(
 
 		if ('fieldCount' === view.sort?.field) {
 			mappedArgs.orderby = 'fields';
+		} else if ('completion' === view.sort?.field) {
+			mappedArgs.orderby = 'completion';
 		}
 
 		delete mappedArgs.post_type;

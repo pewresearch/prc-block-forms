@@ -19,6 +19,11 @@ import {
 } from './submit';
 import { collectFormFields } from './collect-form-fields';
 import { savePristineFormFields, stepPaginatedForm } from './page-navigation';
+import {
+	startFunnel,
+	trackSubmitAttempt,
+	trackValidationErrors,
+} from './funnel';
 
 const { state, actions } = store('prc-block/form', {
 	state: {
@@ -325,6 +330,7 @@ const { state, actions } = store('prc-block/form', {
 			const { ref: formEl } = getElement();
 			// Check if any of the formFieldsToSubmit are required and if they don't have a value, then set the error on their state to be true.
 			let stopProcessing = false;
+			const invalidFieldNames = [];
 			fieldsForSubmission.forEach((field) => {
 				// Fields hidden by a display condition can't be filled in, so
 				// they don't count as required. Inactive form pages still do.
@@ -344,11 +350,13 @@ const { state, actions } = store('prc-block/form', {
 						: !field.value)
 				) {
 					actions.updateInputStateProp(field.id, 'error', true);
+					invalidFieldNames.push(field.name);
 					stopProcessing = true;
 				} else {
 					actions.updateInputStateProp(field.id, 'error', false);
 				}
 			});
+			trackValidationErrors(context, invalidFieldNames);
 			context.stopProcessing = stopProcessing;
 		},
 		/**
@@ -372,6 +380,8 @@ const { state, actions } = store('prc-block/form', {
 				// Prevent double submission
 				return;
 			}
+
+			trackSubmitAttempt(context);
 
 			// First, we do form validation.
 			actions.checkForRequiredFieldsWithoutValues();
@@ -528,6 +538,7 @@ const { state, actions } = store('prc-block/form', {
 			savePristineFormFields(id, formFields, state.formFields);
 			// Clear any expired form data from localStorage
 			FormPersistence.clearExpiredData();
+			const stopFunnel = startFunnel(ref, context);
 			// Load saved form data if it exists
 			const savedFormFields = FormPersistence.loadFormData(id);
 			if (savedFormFields) {
@@ -544,6 +555,7 @@ const { state, actions } = store('prc-block/form', {
 					return field;
 				});
 			}
+			return stopFunnel;
 		},
 		onCaptchaPassing: () => {
 			const context = getContext();

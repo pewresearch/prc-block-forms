@@ -23,6 +23,13 @@ class Form_List {
 	const SCRIPT_HANDLE = 'prc-block-forms-admin-dataview';
 
 	/**
+	 * Script module with the JS parts of the list fields.
+	 */
+	const FIELD_MODULE = '@prc/block-forms/admin-dataview-fields';
+
+	const FIELD_MODULE_PATH = '/build/admin-dataview-fields/index.js';
+
+	/**
 	 * Registered form action (e.g. `sendToEmail`, `logResponse`).
 	 */
 	const META_ACTION = '_prc_form_action';
@@ -59,6 +66,8 @@ class Form_List {
 	 */
 	public function __construct( $loader ) {
 		$loader->add_action( 'prc_wp_admin_dataview_register_lists', $this, 'register_list' );
+		$loader->add_action( 'prc_wp_admin_dataview_register_fields', $this, 'register_fields' );
+		$loader->add_action( 'init', $this, 'register_field_module' );
 		$loader->add_action( 'admin_enqueue_scripts', $this, 'enqueue_provider_assets', 20 );
 		$loader->add_filter( 'prc_wp_admin_dataview_localize', $this, 'localize_provider', 10, 2 );
 		$loader->add_action( 'save_post_' . Forms::POST_TYPE, $this, 'sync_list_meta', 10, 2 );
@@ -88,6 +97,88 @@ class Form_List {
 	}
 
 	/**
+	 * Declare the Forms list fields. Their JS parts live in the field module.
+	 *
+	 * The response columns are only declared for users who can read responses.
+	 *
+	 * @hook prc_wp_admin_dataview_register_fields
+	 *
+	 * @param object $fields Entity Fields bridge.
+	 */
+	public function register_fields( $fields ) {
+		$definitions = array(
+			array(
+				'id'            => 'action',
+				'label'         => __( 'Action', 'prc-block-forms' ),
+				'elements'      => self::get_action_options(),
+				'filterBy'      => array(
+					'operators' => array( 'isAny' ),
+					'isPrimary' => true,
+				),
+				'enableSorting' => false,
+			),
+		);
+
+		if ( current_user_can( Forms::get_responses_capability() ) ) {
+			$definitions[] = array(
+				'id'            => 'responses',
+				'label'         => __( 'Responses', 'prc-block-forms' ),
+				'enableSorting' => false,
+			);
+			$definitions[] = array(
+				'id'            => 'unread',
+				'label'         => __( 'Unread', 'prc-block-forms' ),
+				'enableSorting' => false,
+			);
+		}
+
+		$definitions[] = array(
+			'id'            => 'method',
+			'label'         => __( 'Method', 'prc-block-forms' ),
+			'elements'      => self::get_method_options(),
+			'filterBy'      => array(
+				'operators' => array( 'isAny' ),
+			),
+			'enableSorting' => false,
+		);
+		$definitions[] = array(
+			'id'            => 'fieldCount',
+			'label'         => __( 'Fields', 'prc-block-forms' ),
+			'enableSorting' => true,
+		);
+
+		if ( current_user_can( Forms::get_responses_capability() ) ) {
+			$definitions[] = array(
+				'id'            => 'completion',
+				'type'          => 'number',
+				'label'         => __( 'Completion (30d)', 'prc-block-forms' ),
+				'enableSorting' => true,
+			);
+		}
+
+		$fields->register( 'prc-block-forms', Forms::POST_TYPE, $definitions, self::FIELD_MODULE );
+	}
+
+	/**
+	 * Register the script module with the JS parts of the list fields.
+	 *
+	 * @hook init
+	 */
+	public function register_field_module() {
+		$path = PRC_BLOCK_FORMS_DIR . self::FIELD_MODULE_PATH;
+		if ( ! file_exists( $path ) ) {
+			return;
+		}
+
+		wp_register_script_module(
+			self::FIELD_MODULE,
+			plugins_url( self::FIELD_MODULE_PATH, PRC_BLOCK_FORMS_FILE ),
+			array(),
+			(string) filemtime( $path )
+		);
+	}
+
+	/**
 	 * The capability that guards the list.
 	 *
 	 * @return string
@@ -103,7 +194,7 @@ class Form_List {
 	}
 
 	/**
-	 * Add form filter options and flags to the shell boot data.
+	 * Add form statuses and flags to the shell boot data.
 	 *
 	 * @param array  $localize Localized shell data.
 	 * @param string $post_type Current post type.
@@ -120,8 +211,6 @@ class Form_List {
 				admin_url( 'post-new.php?post_type=' . Forms::POST_TYPE )
 			),
 			'canViewResponses' => current_user_can( Forms::get_responses_capability() ),
-			'actions'          => self::get_action_options(),
-			'methods'          => self::get_method_options(),
 		);
 
 		return $localize;

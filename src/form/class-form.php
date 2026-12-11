@@ -249,6 +249,17 @@ class Form {
 		 */
 		$action_config = (array) apply_filters( 'prc_block_form_action_config', $action_config, $form_action, $block );
 
+		// Where the view script reports funnel events. An empty URL turns tracking off.
+		wp_interactivity_config(
+			'prc-block/form',
+			array(
+				/** This filter is documented in includes/class-form-analytics-rest-controller.php */
+				'analyticsUrl' => apply_filters( 'prc_block_form_analytics_enabled', true )
+					? rest_url( 'prc-api/v3/form/analytics' )
+					: '',
+			)
+		);
+
 		$tag = new \WP_HTML_Tag_Processor( $content );
 		$tag->next_tag( 'form' );
 

@@ -38,9 +38,14 @@ class Forms {
 		require_once __DIR__ . '/class-form-responses-editor.php';
 		require_once __DIR__ . '/class-form-list.php';
 		require_once __DIR__ . '/class-forms-rest-controller.php';
+		require_once __DIR__ . '/class-form-analytics-schema.php';
+		require_once __DIR__ . '/class-form-analytics-repository.php';
+		require_once __DIR__ . '/class-form-analytics-rest-controller.php';
+		require_once __DIR__ . '/class-form-analytics-maintenance.php';
 
 		$loader->add_action( 'init', $this, 'register_post_type' );
 		$loader->add_action( 'admin_init', $this, 'maybe_upgrade_responses_table' );
+		$loader->add_action( 'admin_init', $this, 'maybe_upgrade_analytics_table' );
 		$loader->add_filter( 'prc_wp_entity_search_posts_query', $this, 'use_mysql_for_form_entity_search', 10, 1 );
 
 		new Form_Response_Retention( $loader );
@@ -49,6 +54,8 @@ class Forms {
 		new Form_Responses_Editor( $loader );
 		new Form_List( $loader );
 		new Forms_REST_Controller( $loader );
+		new Form_Analytics_REST_Controller( $loader );
+		new Form_Analytics_Maintenance( $loader );
 	}
 
 	/**
@@ -138,6 +145,18 @@ class Forms {
 	 */
 	public function maybe_upgrade_responses_table() {
 		( new Form_Response_Schema() )->maybe_upgrade_table();
+	}
+
+	/**
+	 * Create or upgrade the funnel analytics table.
+	 *
+	 * A failed write also repairs the table, so a site that no admin has
+	 * opened since deploy still records events.
+	 *
+	 * @hook admin_init
+	 */
+	public function maybe_upgrade_analytics_table() {
+		( new Form_Analytics_Schema() )->maybe_upgrade_table();
 	}
 
 	/**

@@ -13,6 +13,11 @@ import { store, getContext, withSyncEvent } from '@wordpress/interactivity';
  * Internal Dependencies
  */
 import { FormPersistence } from './persistence';
+import {
+	trackPageReached,
+	trackSubmitAttempt,
+	trackValidationErrors,
+} from './funnel';
 
 // Field values as the server rendered them, keyed by form id then field id.
 // Reset restores these instead of blanking fields that shipped with a default.
@@ -54,16 +59,17 @@ function dispatchSubmitted(formEl, detail) {
 }
 
 /**
- * First control on a page that fails its constraints (required, type, pattern).
+ * Controls on a page that fail their constraints (required, type, pattern),
+ * in document order.
  *
  * Controls hidden by their own binding, such as a conditional field, are
  * skipped because the reader cannot reach them to fix them.
  *
  * @param {HTMLElement} formEl Form element.
  * @param {string}      pageId Page element id.
- * @return {HTMLElement|undefined} The invalid control, if any.
+ * @return {HTMLElement[]} The invalid controls.
  */
-function findInvalidControl(formEl, pageId) {
+function findInvalidControls(formEl, pageId) {
 	const pageEl = formEl.querySelector(`#${window.CSS.escape(pageId)}`);
 	const controls = [
 		...(pageEl?.querySelectorAll('input, select, textarea') ?? []),
@@ -77,7 +83,7 @@ function findInvalidControl(formEl, pageId) {
 			control.value = selectState[control.id].value ?? '';
 		}
 	});
-	return controls.find((control) => {
+	return controls.filter((control) => {
 		const hiddenAncestor = control.closest('[hidden]');
 		const isReachable = !hiddenAncestor || hiddenAncestor === pageEl;
 		return isReachable && !control.checkValidity();
@@ -102,17 +108,31 @@ export function stepPaginatedForm(context, formEl) {
 	if (!Array.isArray(formPages) || formPages.length === 0) {
 		return false;
 	}
-	const invalidControl = findInvalidControl(formEl, activePage);
+	const currentPageIndex = formPages.indexOf(activePage);
+	const isLastPage = currentPageIndex >= formPages.length - 1;
+	const [invalidControl, ...otherInvalidControls] = findInvalidControls(
+		formEl,
+		activePage
+	);
 	if (invalidControl) {
 		invalidControl.reportValidity();
+		trackValidationErrors(
+			context,
+			[invalidControl, ...otherInvalidControls].map(
+				(control) => control.name
+			)
+		);
+		if (isLastPage) {
+			trackSubmitAttempt(context);
+		}
 		dispatchSubmitted(formEl, { success: false });
 		return true;
 	}
-	const currentPageIndex = formPages.indexOf(activePage);
-	if (currentPageIndex >= formPages.length - 1) {
+	if (isLastPage) {
 		return false;
 	}
 	context.activePage = formPages[currentPageIndex + 1];
+	trackPageReached(context);
 	dispatchSubmitted(formEl, { success: false, aborted: true });
 	return true;
 }
@@ -150,6 +170,7 @@ const { state, actions } = store('prc-block/form', {
 				return;
 			}
 			context.activePage = formPages[currentPageIndex - 1];
+			trackPageReached(context);
 		}),
 		/**
 		 * Clear every field in this form and return to the first page.
@@ -206,6 +227,7 @@ const { state, actions } = store('prc-block/form', {
 			context.allowSubmit = true;
 			if (Array.isArray(formPages) && formPages.length > 0) {
 				context.activePage = formPages[0];
+				trackPageReached(context);
 			}
 		},
 	},

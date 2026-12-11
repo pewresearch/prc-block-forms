@@ -1,8 +1,23 @@
 <?php
+/**
+ * REST routes for the form library admin screen.
+ *
+ * @package PRC\Platform\Block_Forms
+ */
 
 namespace PRC\Platform\Block_Forms;
 
+/**
+ * REST routes for the form library admin screen.
+ *
+ * @package PRC\Platform\Block_Forms
+ */
 class Forms_REST_Controller {
+	/**
+	 * Name of the meta query clause the completion sort orders by.
+	 */
+	const COMPLETION_CLAUSE = 'prc_completion_rate';
+
 	/**
 	 * Constructor.
 	 *
@@ -47,7 +62,7 @@ class Forms_REST_Controller {
 					'orderby'       => array(
 						'type'    => 'string',
 						'default' => 'date',
-						'enum'    => array( 'date', 'modified', 'title', 'author', 'fields' ),
+						'enum'    => array( 'date', 'modified', 'title', 'author', 'fields', 'completion' ),
 					),
 					'order'         => array(
 						'type'    => 'string',
@@ -127,6 +142,8 @@ class Forms_REST_Controller {
 			Form_List::run_backfill_batch();
 		}
 
+		$can_sort_completion = current_user_can( Forms::get_responses_capability() );
+
 		if ( 'fields' === $orderby ) {
 			$query_args['orderby']  = 'meta_value_num';
 			$query_args['meta_key'] = Form_List::META_FIELD_COUNT; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
@@ -138,6 +155,22 @@ class Forms_REST_Controller {
 		$query_args['order'] = $order;
 
 		$meta_query = $this->build_library_meta_query( $request );
+		if ( 'completion' === $orderby && $can_sort_completion ) {
+			// Forms without a rate have no meta row, so a plain meta sort would hide them.
+			$query_args['orderby'] = self::COMPLETION_CLAUSE;
+			$meta_query[]          = array(
+				'relation'              => 'OR',
+				self::COMPLETION_CLAUSE => array(
+					'key'     => Form_Analytics_Maintenance::META_COMPLETION_RATE,
+					'compare' => 'EXISTS',
+					'type'    => 'DECIMAL(5,4)',
+				),
+				array(
+					'key'     => Form_Analytics_Maintenance::META_COMPLETION_RATE,
+					'compare' => 'NOT EXISTS',
+				),
+			);
+		}
 		if ( ! empty( $meta_query ) ) {
 			$query_args['meta_query'] = $meta_query; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 		}
@@ -166,7 +199,7 @@ class Forms_REST_Controller {
 			$query->posts
 		);
 
-		$can_view_responses = current_user_can( Forms::get_responses_capability() );
+		$can_view_responses = $can_sort_completion;
 		$counts             = array();
 		$unread_counts      = array();
 
@@ -195,11 +228,24 @@ class Forms_REST_Controller {
 		return $response;
 	}
 
+	/**
+	 * Whether the library query needs list meta synced before it runs.
+	 *
+	 * @param \WP_REST_Request $request The incoming request.
+	 * @param string           $orderby  The requested sort key.
+	 * @return bool
+	 */
 	private function library_query_needs_list_meta( \WP_REST_Request $request, string $orderby ) {
 		return 'fields' === $orderby
 			|| ! empty( $this->build_library_meta_query( $request ) );
 	}
 
+	/**
+	 * Meta query for the action and method filters.
+	 *
+	 * @param \WP_REST_Request $request The incoming request.
+	 * @return array
+	 */
 	private function build_library_meta_query( \WP_REST_Request $request ) {
 		$meta_query = array();
 
@@ -231,6 +277,12 @@ class Forms_REST_Controller {
 	/**
 	 * Shape a GET row. When list meta is missing, parse block markup and store
 	 * it so later list queries can filter in SQL.
+	 *
+	 * @param \WP_Post $post               The form.
+	 * @param array    $counts             Response counts by form ID.
+	 * @param array    $unread_counts      Unread response counts by form ID.
+	 * @param bool     $can_view_responses Whether the caller can read responses.
+	 * @return array
 	 */
 	private function shape_library_row( \WP_Post $post, array $counts, array $unread_counts, bool $can_view_responses ) {
 		$has_meta = metadata_exists( 'post', $post->ID, Form_List::META_ACTION );
@@ -266,6 +318,9 @@ class Forms_REST_Controller {
 		if ( $can_view_responses ) {
 			$row['responses'] = (int) ( $counts[ (int) $post->ID ] ?? 0 );
 			$row['unread']    = (int) ( $unread_counts[ (int) $post->ID ] ?? 0 );
+
+			$rate                       = get_post_meta( $post->ID, Form_Analytics_Maintenance::META_COMPLETION_RATE, true );
+			$row['completion_rate_30d'] = '' === $rate ? null : (float) $rate;
 		}
 
 		return $row;

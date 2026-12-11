@@ -1,0 +1,10 @@
+{
+	"view": {},
+	"start": {},
+	"page_reached": { "page": true },
+	"submit_attempt": {},
+	"validation_error": { "field": true, "fieldRequired": true },
+	"success": {},
+	"error": {},
+	"abandon": { "page": true, "field": true }
+}

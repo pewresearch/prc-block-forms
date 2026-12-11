@@ -2,6 +2,7 @@ import { getContext, getElement, store } from '@wordpress/interactivity';
 
 import { FormResponse } from './form-response';
 import { clearFormData } from './persistence';
+import { trackOutcome } from './funnel';
 
 function pushFormError(context, error) {
 	context.errors.push({
@@ -237,6 +238,7 @@ function finishSubmission(formEl, context, state) {
 	context.submissionProcessing = false;
 	context._isSubmitting = false;
 	const phase = state.formPhases[formPhaseKey(context)];
+	trackOutcome(context, phase);
 	dispatchSubmitted(formEl, 'success' === phase, 'error' === phase);
 	focusStatus(formEl, phase);
 }
