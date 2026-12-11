@@ -37,9 +37,10 @@ class Form_Send_Email {
 	 *
 	 * Measured on the dev-env, a run takes 0.2 seconds with a 150 ms mail send and 5.1 seconds with a
 	 * 5 second send. The worst case is the spam check at its 5 second budget, then the two Mandrill
-	 * requests of the send at their caps: the ping at MANDRILL_PING_TIME_BUDGET and the message call at
-	 * MAIL_TIME_BUDGET. That is 23 seconds. The TTL must stay above it with 5 seconds of margin, or a
-	 * retry could send a second email. A unit test measures the Mandrill waits and checks it.
+	 * requests of the send at their caps in client-mu-plugins/mandrill-send.php: the ping at
+	 * MANDRILL_PING_TIME_BUDGET and the message call at MANDRILL_SEND_TIME_BUDGET. That is 23 seconds.
+	 * The TTL must stay above it with 5 seconds of margin, or a retry could send a second email. A unit
+	 * test measures the Mandrill waits and checks it.
 	 *
 	 * The captcha check is not in the bound. It runs before the claim, so a slow Turnstile never holds
 	 * the lease. Before the insert and before the send, the handler checks the lease. The check extends
@@ -55,20 +56,6 @@ class Form_Send_Email {
 	const CAPTCHA_TIME_BUDGET = 5.0;
 
 	/**
-	 * Seconds the message call of the form's notification may wait on the Mandrill API. The Mandrill plugin
-	 * allows a send 120 seconds. The cap is scoped to this send, so bulk Mandrill sends keep their 120 seconds.
-	 */
-	const MAIL_TIME_BUDGET = 15.0;
-
-	/**
-	 * Seconds any other Mandrill request of the form's notification may wait. In the plugin that is only
-	 * users/ping2: the first send of a PHP request connects, and the connection pings with a 15 second
-	 * timeout before the message call. A ping that fails ends before any message call, so Mandrill never
-	 * saw the message and the native fallback is safe.
-	 */
-	const MANDRILL_PING_TIME_BUDGET = 3.0;
-
-	/**
 	 * The three ways the form's notification can end. The mailer accepted it, the mailer refused it
 	 * for certain, or nobody can tell whether Mandrill accepted it (a timeout, a lost answer).
 	 */
@@ -77,10 +64,16 @@ class Form_Send_Email {
 	const SEND_UNKNOWN = 'send_unknown';
 
 	/**
-	 * The cURL errors that end before Mandrill could read the request: no DNS answer, no connection, or a
-	 * TLS setup that failed. Mandrill never saw the message, so the native mailer may send it.
+	/**
+	 * Longest subject line the staff notification can carry, in characters.
 	 */
-	const CURL_NOT_SENT = array( 1, 3, 5, 6, 7, 35, 51, 58, 59, 60, 64, 66, 77 );
+	const SUBJECT_MAX_LENGTH = 200;
+
+	/**
+	 * The tokens of the staff notification subject template that are not field names.
+	 * A field with one of these names cannot be used as a token: the built-in value wins.
+	 */
+	const SUBJECT_TOKENS = array( 'email', 'form_name', 'site_name', 'page_title', 'date' );
 
 	/**
 	 * Define validation rules for each field type.
@@ -501,6 +494,19 @@ class Form_Send_Email {
 	}
 
 	/**
+	 * Format the time of a submission in the site's time zone.
+	 *
+	 * @param string $submitted_gmt When the reader submitted, as a UTC `Y-m-d H:i:s` string. Empty means now.
+	 * @param string $format        PHP date format.
+	 * @return string
+	 */
+	private static function format_submission_time( string $submitted_gmt, string $format ): string {
+		return '' !== $submitted_gmt && false !== strtotime( $submitted_gmt ) && ! str_starts_with( $submitted_gmt, '0000' )
+			? get_date_from_gmt( $submitted_gmt, $format )
+			: current_time( $format );
+	}
+
+	/**
 	 * Format the email message with HTML table styling.
 	 *
 	 * @param array  $form_fields The form fields data.
@@ -510,10 +516,7 @@ class Form_Send_Email {
 	 */
 	private static function format_message( $form_fields, $form_name, string $submitted_gmt = '' ) {
 		$form_name = sanitize_text_field( $form_name );
-		$format    = 'F j, Y, g:i a';
-		$time      = '' !== $submitted_gmt && false !== strtotime( $submitted_gmt ) && ! str_starts_with( $submitted_gmt, '0000' )
-			? get_date_from_gmt( $submitted_gmt, $format )
-			: current_time( $format );
+		$time      = self::format_submission_time( $submitted_gmt, 'F j, Y, g:i a' );
 
 		$message = '
 		<html>
@@ -809,6 +812,12 @@ class Form_Send_Email {
 		$log_args['is_spam'] = $logging && Form_Response_Log::classify_spam_safely( Form_Response_Log::sanitize_fields( $validated_fields ), $log_args );
 		$log_args['status']  = $log_args['is_spam'] ? 'spam' : 'pending';
 
+		// Only a row that contact capture can use keeps the visitor IP, as consent evidence.
+		$capture = $log_args['is_spam'] ? Form_Contact_Capture::OFF : Form_Contact_Capture::gate( $form_data, (string) $target, $validated_fields );
+		if ( Form_Contact_Capture::READY === $capture ) {
+			$log_args['ip'] = Form_Contact_Capture::client_ip();
+		}
+
 		// Stored spam is not emailed, so spam does not count against the recipient's send limit here.
 		if ( ! $log_args['is_spam'] ) {
 			$throttled = $this->enforce_send_throttle( $target, 'email' );
@@ -850,7 +859,16 @@ class Form_Send_Email {
 		// A stored spam row is held back. Spam with no stored row (logging off, or the insert failed) has no Spam folder to wait in, so it is emailed.
 		if ( ! $log_args['is_spam'] || ! $row_id ) {
 			$report  = array();
-			$outcome = self::send_notification_outcome( $target, $form_fields, $form_name, $email_address, $report );
+			$outcome = self::send_notification_outcome(
+				$target,
+				$form_fields,
+				$form_name,
+				$email_address,
+				$report,
+				'',
+				self::resolve_subject_template( $form_data ),
+				array( 'page_title' => static fn(): string => self::referer_page_title() )
+			);
 			$status  = self::SEND_SENT === $outcome ? 'sent' : $outcome;
 
 			if ( $row_id && ! ( new Form_Response_Repository() )->set_status( $row_id, $status ) ) {
@@ -874,6 +892,11 @@ class Form_Send_Email {
 					? new \WP_Error( 'form_submission_failed', 'Form submission failed to send', array( 'status' => 500 ) )
 					: new \WP_Error( 'form_submission_not_saved', 'Form submission could not be saved or sent.', array( 'status' => 500 ) );
 			}
+		}
+
+		// Here the row was sent or send_unknown. Capture runs later in a job, so it never changes this answer.
+		if ( $row_id && ! $log_args['is_spam'] ) {
+			Form_Contact_Capture::queue( (int) $row_id, $capture );
 		}
 
 		return new \WP_REST_Response(
@@ -918,6 +941,203 @@ class Form_Send_Email {
 	}
 
 	/**
+	 * Sign a subject template for inline (non-synced) forms.
+	 *
+	 * Baked into actionConfig at render time and verified on submit, so the client
+	 * cannot swap the template. A different prefix keeps this digest apart from the forward-to one.
+	 *
+	 * @param string $template Sanitized subject template.
+	 * @return string HMAC-SHA256 hex digest.
+	 */
+	public static function sign_subject_template( string $template ): string {
+		return hash_hmac( 'sha256', 'subject_template:' . $template, wp_salt( 'auth' ) );
+	}
+
+	/**
+	 * Verify a subject template signature.
+	 *
+	 * @param string $template Sanitized subject template.
+	 * @param string $sig      Client-supplied HMAC hex digest.
+	 * @return bool
+	 */
+	public static function verify_subject_template_signature( string $template, string $sig ): bool {
+		if ( '' === $template || '' === $sig ) {
+			return false;
+		}
+		return hash_equals( self::sign_subject_template( $template ), $sig );
+	}
+
+	/**
+	 * Keep only the text of one subject line: no tags, no control characters, no line breaks.
+	 * A line break in a subject would let a value add mail headers.
+	 *
+	 * Does not use sanitize_text_field(), which would strip token names that look like percent-encoded octets (`%date%`).
+	 *
+	 * @param mixed $text Raw text.
+	 * @return string One line of plain text, with single spaces, and no space at either end.
+	 */
+	private static function to_single_line( $text ): string {
+		if ( ! is_scalar( $text ) ) {
+			return '';
+		}
+		$line = wp_strip_all_tags( (string) $text );
+		$line = preg_replace( '/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/u', ' ', $line );
+		$line = preg_replace( '/\s{2,}/u', ' ', (string) $line );
+		return trim( (string) $line );
+	}
+
+	/**
+	 * Sanitize a subject template authored in the editor.
+	 *
+	 * @param mixed $template Raw template.
+	 * @return string One line of plain text, at most 255 characters.
+	 */
+	public static function sanitize_subject_template( $template ): string {
+		return mb_substr( self::to_single_line( $template ), 0, 255 );
+	}
+
+	/**
+	 * The subject used when the form has no subject template.
+	 *
+	 * @param string $form_name Form name.
+	 * @return string
+	 */
+	public static function default_subject( string $form_name ): string {
+		return 'New Form Submission from: ' . $form_name;
+	}
+
+	/**
+	 * Build the subject of the staff notification from the form's subject template.
+	 *
+	 * A token is a name between two percent signs. The built-in tokens are:
+	 * `%email%` (the submitter's address), `%form_name%`, `%site_name%`, `%page_title%` (the page that holds
+	 * the form), and `%date%` (the submission date, Y-m-d). Any other token is the value of the submitted field with
+	 * that name, matched without regard to case. `%name%` with no field of that name uses the first other field
+	 * whose name or label holds "name". A token with no value is left out. Values are never read as tokens again.
+	 *
+	 * The result is one line, at most SUBJECT_MAX_LENGTH characters. An empty template, or a result with no text, gives
+	 * the default subject.
+	 *
+	 * @param string $template    Subject template, as stored.
+	 * @param array  $form_fields Validated form fields.
+	 * @param string $form_name   Form name.
+	 * @param array  $context     Values of the built-in tokens that need the request: `email`, `page_title`, `date`.
+	 *                            A value may be a Closure, which runs only when the template uses the token.
+	 * @return string
+	 */
+	public static function build_subject( string $template, array $form_fields, string $form_name, array $context = array() ): string {
+		$template = self::sanitize_subject_template( $template );
+		if ( '' === $template ) {
+			return self::default_subject( $form_name );
+		}
+
+		$subject = preg_replace_callback(
+			'/%([A-Za-z0-9_.\-]+)%/',
+			static function ( array $found ) use ( $form_fields, $form_name, $context ): string {
+				return self::resolve_subject_token( strtolower( $found[1] ), $form_fields, $form_name, $context );
+			},
+			$template
+		);
+
+		$subject = self::to_single_line( wp_specialchars_decode( (string) $subject, ENT_QUOTES ) );
+		$subject = trim( mb_substr( $subject, 0, self::SUBJECT_MAX_LENGTH ) );
+
+		return '' === $subject ? self::default_subject( $form_name ) : $subject;
+	}
+
+	/**
+	 * The text of one subject token.
+	 *
+	 * @param string $token       Lowercase token name.
+	 * @param array  $form_fields Validated form fields.
+	 * @param string $form_name   Form name.
+	 * @param array  $context     See build_subject().
+	 * @return string The text, or an empty string for an unknown token.
+	 */
+	private static function resolve_subject_token( string $token, array $form_fields, string $form_name, array $context ): string {
+		$from_context = static function ( string $key ) use ( $context ): string {
+			$value = $context[ $key ] ?? '';
+			if ( $value instanceof \Closure ) {
+				$value = $value();
+			}
+			return is_scalar( $value ) ? (string) $value : '';
+		};
+
+		switch ( $token ) {
+			case 'email':
+				return $from_context( 'email' );
+			case 'form_name':
+				return $form_name;
+			case 'site_name':
+				return (string) get_bloginfo( 'name' );
+			case 'page_title':
+				return $from_context( 'page_title' );
+			case 'date':
+				return $from_context( 'date' );
+		}
+
+		$fields = self::subject_field_values( $form_fields );
+		if ( isset( $fields[ $token ] ) ) {
+			return $fields[ $token ];
+		}
+		if ( 'name' === $token ) {
+			foreach ( $form_fields as $field ) {
+				if ( ! is_array( $field ) || 'email' === ( $field['type'] ?? '' ) || in_array( $field['type'] ?? '', array( 'captchaToken', 'nonceToken' ), true ) ) {
+					continue;
+				}
+				$value = self::subject_field_value( $field );
+				if ( '' !== $value && str_contains( strtolower( (string) ( $field['name'] ?? '' ) . ' ' . (string) ( $field['label'] ?? '' ) ), 'name' ) ) {
+					return $value;
+				}
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * The value of each submitted field that a subject token can name, keyed by lowercase field name.
+	 * The first field with a value wins. Captcha and nonce fields never appear.
+	 *
+	 * @param array $form_fields Validated form fields.
+	 * @return array<string, string>
+	 */
+	private static function subject_field_values( array $form_fields ): array {
+		$values = array();
+		foreach ( $form_fields as $field ) {
+			if ( ! is_array( $field ) || in_array( $field['type'] ?? '', array( 'captchaToken', 'nonceToken' ), true ) ) {
+				continue;
+			}
+			$name = strtolower( (string) ( $field['name'] ?? '' ) );
+			if ( '' === $name || isset( $values[ $name ] ) ) {
+				continue;
+			}
+			$value = self::subject_field_value( $field );
+			if ( '' !== $value ) {
+				$values[ $name ] = $value;
+			}
+		}
+		return $values;
+	}
+
+	/**
+	 * The value of one field, as the notification body shows it.
+	 * A checkbox is Yes or No. A radio that is not checked has no value.
+	 *
+	 * @param array $field One form field.
+	 * @return string
+	 */
+	private static function subject_field_value( array $field ): string {
+		$type = $field['type'] ?? '';
+		if ( 'checkbox' === $type ) {
+			return ! empty( $field['checked'] ) ? 'Yes' : 'No';
+		}
+		if ( 'radio' === $type && empty( $field['checked'] ) ) {
+			return '';
+		}
+		return self::to_single_line( $field['value'] ?? '' );
+	}
+
+	/**
 	 * Send the form's notification email.
 	 *
 	 * @param string $target      Validated recipient.
@@ -933,13 +1153,10 @@ class Form_Send_Email {
 	/**
 	 * Send the form's notification email and say how it ended.
 	 *
-	 * Two scoped changes apply while this send runs, and only for this send:
-	 *
-	 * - The Mandrill message call is capped at MAIL_TIME_BUDGET seconds, and the ping before it at
-	 *   MANDRILL_PING_TIME_BUDGET seconds.
-	 * - The Mandrill plugin's native-mailer fallback runs only after a definite non-acceptance. A timeout or a
-	 *   lost answer means Mandrill may have accepted the message, and a native copy would be a second email.
-	 *   The send ends as SEND_UNKNOWN, and the caller must never send that entry again.
+	 * The send goes through \PRC\Platform\send_mail_with_outcome() (client-mu-plugins/mandrill-send.php), which caps
+	 * the Mandrill timeouts and blocks the native fallback after an ambiguous answer. Such a send ends as SEND_UNKNOWN,
+	 * and the caller must never send that entry again. Without that helper (off-platform) this is a plain wp_mail(),
+	 * which ends as SEND_SENT or SEND_FAILED only.
 	 *
 	 * @param string $target      Validated recipient.
 	 * @param array  $form_fields Validated form fields.
@@ -948,92 +1165,41 @@ class Form_Send_Email {
 	 * @param array  $report      Out: 'message_ids' holds the Mandrill message IDs seen in the answer, if any.
 	 * @param string $submitted_gmt When the reader submitted, as a UTC `Y-m-d H:i:s` string. Empty means now.
 	 *                              A response emailed later (Not spam) passes the stored time of the entry.
+	 * @param string $subject_template The form's subject template. Empty uses the default subject. See build_subject().
+	 * @param array  $subject_context  Request values for the subject tokens (`page_title`). See build_subject().
 	 * @return string SEND_SENT, SEND_FAILED, or SEND_UNKNOWN.
 	 */
-	public static function send_notification_outcome( string $target, array $form_fields, string $form_name, string $reply_to, array &$report = array(), string $submitted_gmt = '' ): string {
+	public static function send_notification_outcome( string $target, array $form_fields, string $form_name, string $reply_to, array &$report = array(), string $submitted_gmt = '', string $subject_template = '', array $subject_context = array() ): string {
 		// Do not set From — let DEFAULT_EMAIL_ADDRESS / wp_mail_from apply.
 		// Reply-To carries the submitter so editors can respond.
 		$headers   = array( 'Content-Type: text/html; charset=UTF-8' );
 		$headers[] = 'Reply-To: ' . sanitize_email( $reply_to );
 
-		$subject = 'New Form Submission from: ' . $form_name;
+		$subject = '' === $subject_template
+			? self::default_subject( $form_name )
+			: self::build_subject(
+				$subject_template,
+				$form_fields,
+				$form_name,
+				array_merge(
+					array(
+						'email' => $reply_to,
+						'date'  => self::format_submission_time( $submitted_gmt, 'Y-m-d' ),
+					),
+					$subject_context
+				)
+			);
 		$message = self::format_message( $form_fields, $form_name, $submitted_gmt );
 
-		$cap_time = static function ( $request_args, $url ) {
-			if ( self::is_mandrill_url( $url ) ) {
-				$budget                  = self::is_mandrill_send_url( $url ) ? self::MAIL_TIME_BUDGET : self::MANDRILL_PING_TIME_BUDGET;
-				$current                 = isset( $request_args['timeout'] ) ? (float) $request_args['timeout'] : $budget;
-				$request_args['timeout'] = min( $current, $budget );
-			}
-			return $request_args;
+		if ( ! function_exists( '\\PRC\\Platform\\send_mail_with_outcome' ) ) {
+			return \wp_mail( $target, $subject, $message, $headers ) ? self::SEND_SENT : self::SEND_FAILED; //phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.wp_mail_wp_mail
+		}
+
+		return match ( \PRC\Platform\send_mail_with_outcome( $target, $subject, $message, $headers, $report ) ) {
+			'sent'    => self::SEND_SENT,
+			'failed'  => self::SEND_FAILED,
+			'unknown' => self::SEND_UNKNOWN,
 		};
-
-		$mandrill          = new \stdClass();
-		$mandrill->answer  = '';
-		$mandrill->unknown = false;
-		$mandrill->ids     = array();
-		$watch             = static function ( $response, $context, $transport, $request_args, $url ) use ( $mandrill ) {
-			if ( self::is_mandrill_send_url( $url ) ) {
-				$mandrill->answer = self::classify_mandrill_answer( $response );
-				$mandrill->ids    = array_merge( $mandrill->ids, self::read_mandrill_message_ids( $response ) );
-			}
-		};
-		$native            = array( 'wpMandrill', 'wp_mail_native' );
-		$plugin_has        = class_exists( 'wpMandrill', false ) && false !== has_action( 'wp_mail_native', $native );
-		$fallback          = static function ( ...$mail_args ) use ( $mandrill, $native ) {
-			if ( 'ambiguous' === $mandrill->answer ) {
-				$mandrill->unknown = true;
-				return;
-			}
-			$native( ...$mail_args );
-		};
-
-		add_filter( 'http_request_args', $cap_time, 99, 2 ); // phpcs:ignore WordPressVIPMinimum.Hooks.RestrictedHooks.http_request_args -- this lowers the Mandrill timeouts to the budgets for this one send; it never raises them.
-		add_action( 'http_api_debug', $watch, 10, 5 );
-		if ( $plugin_has ) {
-			remove_action( 'wp_mail_native', $native, 10 );
-			add_action( 'wp_mail_native', $fallback, 10, 5 );
-		}
-		try {
-			$accepted = (bool) \wp_mail( $target, $subject, $message, $headers ); //phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.wp_mail_wp_mail
-		} finally {
-			remove_filter( 'http_request_args', $cap_time, 99 );
-			remove_action( 'http_api_debug', $watch, 10 );
-			if ( $plugin_has ) {
-				remove_action( 'wp_mail_native', $fallback, 10 );
-				add_action( 'wp_mail_native', $native, 10, 5 );
-			}
-		}
-
-		$report['message_ids'] = array_values( array_unique( $mandrill->ids ) );
-
-		if ( $accepted ) {
-			return self::SEND_SENT;
-		}
-		return $mandrill->unknown ? self::SEND_UNKNOWN : self::SEND_FAILED;
-	}
-
-	/**
-	 * Read the message IDs from a Mandrill send answer.
-	 *
-	 * @param mixed $response The http_api_debug response: a WP_Error or a response array.
-	 * @return string[] Message IDs, or an empty array when the answer has none.
-	 */
-	private static function read_mandrill_message_ids( $response ): array {
-		if ( is_wp_error( $response ) ) {
-			return array();
-		}
-		$body = json_decode( (string) wp_remote_retrieve_body( $response ), true );
-		if ( ! is_array( $body ) ) {
-			return array();
-		}
-		$ids = array();
-		foreach ( $body as $recipient ) {
-			if ( is_array( $recipient ) && isset( $recipient['_id'] ) && is_string( $recipient['_id'] ) ) {
-				$ids[] = $recipient['_id'];
-			}
-		}
-		return $ids;
 	}
 
 	/**
@@ -1107,63 +1273,28 @@ class Form_Send_Email {
 	/**
 	 * Tell whether the answer to a Mandrill send says the message was refused for certain.
 	 *
-	 * Definite: the request never reached Mandrill (no DNS answer, no connection, a failed TLS setup), or
-	 * Mandrill answered with an API error, or answered 200 with a list that accepts nothing. Anything else
-	 * is ambiguous, because Mandrill may have accepted the message: a timeout, a reset, an empty reply, an
-	 * answer from a proxy that is not JSON. When unsure, the answer is ambiguous.
+	 * See \PRC\Platform\classify_mandrill_answer() in client-mu-plugins/mandrill-send.php. Without that helper
+	 * (off-platform) the answer is always 'ambiguous', the classifier's answer when it is unsure.
 	 *
 	 * @param mixed $response The http_api_debug response: a WP_Error or a response array.
 	 * @return string 'definite' or 'ambiguous'.
 	 */
 	public static function classify_mandrill_answer( $response ): string {
-		if ( is_wp_error( $response ) ) {
-			if ( 'http_request_not_executed' === $response->get_error_code() ) {
-				return 'definite';
-			}
-			return preg_match( '/cURL error (\d+):/', $response->get_error_message(), $match ) && in_array( (int) $match[1], self::CURL_NOT_SENT, true )
-				? 'definite'
-				: 'ambiguous';
-		}
-
-		$code = (int) wp_remote_retrieve_response_code( $response );
-		$body = json_decode( (string) wp_remote_retrieve_body( $response ), true );
-		if ( ! is_array( $body ) ) {
-			return 'ambiguous';
-		}
-		if ( 200 !== $code ) {
-			return 'error' === ( $body['status'] ?? '' ) ? 'definite' : 'ambiguous';
-		}
-		foreach ( $body as $recipient ) {
-			if ( ! is_array( $recipient ) || in_array( $recipient['status'] ?? '', array( 'sent', 'queued', 'scheduled' ), true ) ) {
-				return 'ambiguous';
-			}
-		}
-		return array() === $body ? 'ambiguous' : 'definite';
-	}
-
-	/**
-	 * Whether a request URL is a Mandrill send (the message endpoints).
-	 *
-	 * @param mixed $url The request URL.
-	 * @return bool
-	 */
-	private static function is_mandrill_send_url( $url ): bool {
-		return self::is_mandrill_url( $url ) && str_contains( (string) wp_parse_url( (string) $url, PHP_URL_PATH ), '/messages/' );
-	}
-
-	/**
-	 * Whether a request URL goes to the Mandrill API.
-	 *
-	 * @param mixed $url The request URL.
-	 * @return bool
-	 */
-	private static function is_mandrill_url( $url ): bool {
-		$host = wp_parse_url( (string) $url, PHP_URL_HOST );
-		return is_string( $host ) && ( 'mandrillapp.com' === $host || str_ends_with( $host, '.mandrillapp.com' ) );
+		return function_exists( '\\PRC\\Platform\\classify_mandrill_answer' ) ? \PRC\Platform\classify_mandrill_answer( $response ) : 'ambiguous';
 	}
 
 	/**
 	 * Extract the configured forwardTo from a form CPT post.
+	 *
+	 * @param int $form_post_id Form CPT post ID.
+	 * @return string Sanitized email or empty string when not resolvable.
+	 */
+	public static function extract_forward_to_from_form_post( int $form_post_id ): string {
+		return self::extract_send_config_from_form_post( $form_post_id )['forwardTo'] ?? '';
+	}
+
+	/**
+	 * Extract the sendToEmail settings (forwardTo, subjectTemplate) from a form CPT post.
 	 *
 	 * Walks parsed blocks recursively looking for prc-block/form with
 	 * action sendToEmail. Supports legacy redirectUrl-as-email.
@@ -1172,21 +1303,21 @@ class Form_Send_Email {
 	 * draft/future/private when the viewer is logged in or in preview.
 	 *
 	 * @param int $form_post_id Form CPT post ID.
-	 * @return string Sanitized email or empty string when not resolvable.
+	 * @return array{forwardTo?: string, subjectTemplate?: string} Empty when not resolvable.
 	 */
-	public static function extract_forward_to_from_form_post( int $form_post_id ): string {
+	public static function extract_send_config_from_form_post( int $form_post_id ): array {
 		if ( $form_post_id <= 0 ) {
-			return '';
+			return array();
 		}
 
 		$form_post = get_post( $form_post_id );
 		if ( ! $form_post instanceof \WP_Post ) {
-			return '';
+			return array();
 		}
 
 		$expected_type = class_exists( Forms::class ) ? Forms::POST_TYPE : 'form';
 		if ( $expected_type !== $form_post->post_type ) {
-			return '';
+			return array();
 		}
 
 		$allowed_statuses = array( 'publish' );
@@ -1197,21 +1328,21 @@ class Form_Send_Email {
 		}
 
 		if ( ! in_array( $form_post->post_status, $allowed_statuses, true ) ) {
-			return '';
+			return array();
 		}
 
 		$blocks = parse_blocks( (string) $form_post->post_content );
-		return self::find_forward_to_in_blocks( $blocks );
+		return self::find_send_config_in_blocks( $blocks );
 	}
 
 	/**
-	 * Recursively find sendToEmail forwardTo in parsed blocks.
+	 * Recursively find the sendToEmail settings in parsed blocks.
 	 *
 	 * @param array       $blocks    Parsed blocks from parse_blocks().
 	 * @param string|null $form_name Only match the form block with this formName. An empty string matches only a form with no name. Null matches the first sendToEmail form.
-	 * @return string Sanitized email or empty string.
+	 * @return array{forwardTo?: string, subjectTemplate?: string} Sanitized settings of the first match with a valid recipient, or an empty array.
 	 */
-	private static function find_forward_to_in_blocks( array $blocks, ?string $form_name = null ): string {
+	private static function find_send_config_in_blocks( array $blocks, ?string $form_name = null ): array {
 		foreach ( $blocks as $block ) {
 			if ( ! is_array( $block ) ) {
 				continue;
@@ -1233,46 +1364,80 @@ class Form_Send_Email {
 					}
 				}
 				if ( filter_var( $forward_to, FILTER_VALIDATE_EMAIL ) ) {
-					return $forward_to;
+					return array(
+						'forwardTo'       => $forward_to,
+						'subjectTemplate' => isset( $config['subjectTemplate'] ) ? self::sanitize_subject_template( $config['subjectTemplate'] ) : '',
+					);
 				}
 			}
 
 			if ( ! empty( $inner ) ) {
-				$nested = self::find_forward_to_in_blocks( $inner, $form_name );
-				if ( '' !== $nested ) {
+				$nested = self::find_send_config_in_blocks( $inner, $form_name );
+				if ( array() !== $nested ) {
 					return $nested;
 				}
 			}
 		}
 
-		return '';
+		return array();
 	}
 
 	/**
 	 * Resolve the recipient for a stored response.
 	 *
-	 * Synced forms read forwardTo from the form post, as the submit path does.
-	 * Inline forms keep their recipient only in the page that holds the form,
-	 * so it is read from the source post, from the sendToEmail form with this name.
-	 * A row stored with no source post ID finds the post from its stored source URL.
-	 * The stored row holds no recipient, and the client never supplies one here.
-	 *
 	 * @param array $response A row from Form_Response_Repository::get().
 	 * @return string Validated recipient email or empty string.
 	 */
 	public static function resolve_forward_to_for_response( array $response ): string {
+		return self::resolve_send_config_for_response( $response )['forwardTo'] ?? '';
+	}
+
+	/**
+	 * Resolve the sendToEmail settings for a stored response.
+	 *
+	 * Synced forms read the settings from the form post, as the submit path does.
+	 * Inline forms keep their settings only in the page that holds the form,
+	 * so they are read from the source post, from the sendToEmail form with this name.
+	 * A row stored with no source post ID finds the post from its stored source URL.
+	 * The stored row holds no recipient or subject template, and the client never supplies them here.
+	 *
+	 * @param array $response A row from Form_Response_Repository::get().
+	 * @return array{forwardTo?: string, subjectTemplate?: string} Validated settings, or an empty array when there is no valid recipient.
+	 */
+	public static function resolve_send_config_for_response( array $response ): array {
 		$form_post_id = absint( $response['form_id'] ?? 0 );
 		if ( $form_post_id > 0 ) {
-			$target = self::extract_forward_to_from_form_post( $form_post_id );
+			$config = self::extract_send_config_from_form_post( $form_post_id );
 		} else {
-			$source_post_id = absint( $response['source_post_id'] ?? 0 );
-			if ( 0 === $source_post_id && ! empty( $response['source_url'] ) && function_exists( 'wpcom_vip_url_to_postid' ) ) {
-				$source_post_id = absint( wpcom_vip_url_to_postid( (string) $response['source_url'] ) );
-			}
-			$source = $source_post_id > 0 ? get_post( $source_post_id ) : null;
-			$target = $source instanceof \WP_Post ? self::find_forward_to_in_blocks( parse_blocks( (string) $source->post_content ), sanitize_text_field( (string) ( $response['form_name'] ?? '' ) ) ) : '';
+			$source_post_id = self::resolve_source_post_id( $response );
+			$source         = $source_post_id > 0 ? get_post( $source_post_id ) : null;
+			$config         = $source instanceof \WP_Post ? self::find_send_config_in_blocks( parse_blocks( (string) $source->post_content ), sanitize_text_field( (string) ( $response['form_name'] ?? '' ) ) ) : array();
 		}
-		return filter_var( $target, FILTER_VALIDATE_EMAIL ) ? $target : '';
+		return filter_var( $config['forwardTo'] ?? '', FILTER_VALIDATE_EMAIL ) ? $config : array();
+	}
+
+	/**
+	 * The ID of the page a stored response was submitted from: the stored source post ID, or the post found from the stored source URL.
+	 *
+	 * @param array $response A row from Form_Response_Repository::get().
+	 * @return int Post ID, or 0.
+	 */
+	private static function resolve_source_post_id( array $response ): int {
+		$source_post_id = absint( $response['source_post_id'] ?? 0 );
+		if ( 0 === $source_post_id && ! empty( $response['source_url'] ) && function_exists( 'wpcom_vip_url_to_postid' ) ) {
+			$source_post_id = absint( wpcom_vip_url_to_postid( (string) $response['source_url'] ) );
+		}
+		return $source_post_id;
+	}
+
+	/**
+	 * The title of the page a stored response was submitted from, for the `page_title` subject token.
+	 *
+	 * @param array $response A row from Form_Response_Repository::get().
+	 * @return string Plain-text title, or an empty string.
+	 */
+	public static function page_title_for_response( array $response ): string {
+		return self::post_title( self::resolve_source_post_id( $response ) );
 	}
 
 	/**
@@ -1326,6 +1491,57 @@ class Form_Send_Email {
 		}
 
 		return $claimed;
+	}
+
+	/**
+	 * Resolve the authoritative subject template of the staff notification.
+	 *
+	 * Synced forms (formPostId > 0): read it from the form CPT, as resolve_forward_to() does.
+	 * Inline forms: require a valid render-time HMAC on actionConfig.subjectTemplateSig.
+	 * Never trusts an unsigned client value. A missing or unsigned template gives an empty string, and the
+	 * notification uses the default subject.
+	 *
+	 * @param array $form_data Decoded submission body.
+	 * @return string Sanitized subject template, or an empty string.
+	 */
+	public static function resolve_subject_template( array $form_data ): string {
+		$form_post_id = absint( $form_data['formPostId'] ?? 0 );
+		if ( $form_post_id > 0 ) {
+			return self::extract_send_config_from_form_post( $form_post_id )['subjectTemplate'] ?? '';
+		}
+
+		$action_config = $form_data['actionConfig'] ?? array();
+		if ( ! is_array( $action_config ) ) {
+			return '';
+		}
+
+		$template = self::sanitize_subject_template( $action_config['subjectTemplate'] ?? '' );
+		$sig      = isset( $action_config['subjectTemplateSig'] ) ? (string) $action_config['subjectTemplateSig'] : '';
+
+		return self::verify_subject_template_signature( $template, $sig ) ? $template : '';
+	}
+
+	/**
+	 * The title of the page the reader submitted from, found from the request's referer.
+	 *
+	 * @return string Plain-text title, or an empty string.
+	 */
+	private static function referer_page_title(): string {
+		$referer = wp_get_referer();
+		if ( ! $referer || ! function_exists( 'wpcom_vip_url_to_postid' ) ) {
+			return '';
+		}
+		return self::post_title( absint( wpcom_vip_url_to_postid( esc_url_raw( $referer ) ) ) );
+	}
+
+	/**
+	 * The title of a post, for the `page_title` subject token.
+	 *
+	 * @param int $post_id Post ID.
+	 * @return string Plain-text title, or an empty string when the post has none.
+	 */
+	private static function post_title( int $post_id ): string {
+		return $post_id > 0 ? (string) get_the_title( $post_id ) : '';
 	}
 
 	/**

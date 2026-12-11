@@ -117,4 +117,87 @@ form.wp-block-prc-block-form {
 	[class*="wp-block-prc-block-form-input-"][hidden] {
 		display: none !important;
 	}
+
+	// A signed-in reader changes the subscription with the switch, so the
+	// fields and the submit button (with its captcha) step aside.
+	&.has-subscription-toggle.is-reader-signed-in {
+		[class*="wp-block-prc-block-form-input-"],
+		.wp-block-prc-block-form-submit {
+			display: none !important;
+		}
+	}
+
+	.wp-block-prc-block-form-subscription-toggle {
+		align-items: center;
+		column-gap: 0.75em;
+		display: flex;
+		flex-wrap: wrap;
+
+		&[hidden] {
+			display: none;
+		}
+
+		&__label {
+			font-weight: 600;
+		}
+
+		&__switch {
+			background: #8a8a8a;
+			border: 0;
+			border-radius: 999px;
+			cursor: pointer;
+			flex: none;
+			height: 1.5em;
+			padding: 0;
+			position: relative;
+			transition: background-color 0.2s ease;
+			width: 2.75em;
+
+			&[aria-checked="true"] {
+				background: #1a6b3c;
+			}
+			&[aria-disabled="true"] {
+				cursor: default;
+				opacity: 0.6;
+			}
+			&:focus-visible {
+				outline: 2px solid currentColor;
+				outline-offset: 2px;
+			}
+		}
+
+		&__thumb {
+			background: #fff;
+			border-radius: 50%;
+			height: 1.1em;
+			left: 0.2em;
+			position: absolute;
+			top: 0.2em;
+			transition: transform 0.2s ease;
+			width: 1.1em;
+		}
+
+		&__switch[aria-checked="true"]
+			> .wp-block-prc-block-form-subscription-toggle__thumb {
+			transform: translateX(1.25em);
+		}
+
+		&__status {
+			font-size: 0.875em;
+		}
+
+		&__message {
+			flex-basis: 100%;
+			font-size: 0.875em;
+			margin: 0;
+
+			&:empty {
+				display: none;
+			}
+		}
+
+		&.is-busy > .wp-block-prc-block-form-subscription-toggle__switch {
+			cursor: progress;
+		}
+	}
 }

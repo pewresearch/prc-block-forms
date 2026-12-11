@@ -22,13 +22,18 @@ class Form_Responses_Assets {
 		$filter_options = ( new Form_Response_Repository() )->get_filter_options();
 
 		return array(
-			'nonce'               => wp_create_nonce( 'wp_rest' ),
-			'restUrl'             => esc_url_raw( rest_url() ),
-			'forms'               => self::get_forms_list(),
-			'statuses'            => $filter_options['statuses'],
-			'legacyFormNames'     => $filter_options['legacy_form_names'],
-			'sources'             => self::get_sources_list( $filter_options['source_post_ids'], $filter_options['source_urls'] ),
-			'canCreateCrmContact' => Form_List::is_crm_plugin_active(),
+			'nonce'              => wp_create_nonce( 'wp_rest' ),
+			'restUrl'            => esc_url_raw( rest_url() ),
+			'forms'              => self::get_forms_list(),
+			'statuses'           => $filter_options['statuses'],
+			'legacyFormNames'    => $filter_options['legacy_form_names'],
+			'sources'            => self::get_sources_list( $filter_options['source_post_ids'], $filter_options['source_urls'] ),
+			/**
+			 * REST path the "Create contacts" bulk action posts response IDs to, or '' to hide it.
+			 *
+			 * @param string $path
+			 */
+			'createContactsPath' => (string) apply_filters( 'prc_block_forms_create_contacts_path', '' ),
 		);
 	}
 

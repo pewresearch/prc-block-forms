@@ -333,7 +333,10 @@ export function* sendSubmission() {
 					actions.applyResponseDataToFields(formResponse.data);
 					settle(context, state, 'success');
 					const redirectUrl = context.actionConfig?.redirectUrl;
-					if (redirectUrl) {
+					// A signup that waits for its email shows "Check your inbox" instead of leaving the page.
+					const awaitsConfirmation =
+						'pending' === formResponse.data?.status;
+					if (redirectUrl && !awaitsConfirmation) {
 						window.location.href = redirectUrl;
 					} else {
 						context.formMessage =

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines */
 /**
  * WordPress Dependencies
  */
@@ -10,6 +11,7 @@ import {
 } from '@wordpress/interactivity';
 
 import subscribe from './subscribe';
+import { isSubscriptionToggleForm } from './subscription-store';
 import { FormPersistence } from './persistence';
 import {
 	focusAfterDismiss,
@@ -370,6 +372,10 @@ const { state, actions } = store('prc-block/form', {
 		onSubmit: withSyncEvent(async (event) => {
 			event.preventDefault();
 			const context = getContext();
+			// A signed-in reader changes the subscription with the switch.
+			if (isSubscriptionToggleForm(context)) {
+				return;
+			}
 			// Paginated forms validate and advance one page at a time; only the
 			// last, valid page falls through to submission.
 			if (stepPaginatedForm(context, getElement().ref)) {
@@ -474,7 +480,9 @@ const { state, actions } = store('prc-block/form', {
 			})
 				.then((response) => ({
 					status: 'success',
-					message: 'You have been subscribed to the list.',
+					message:
+						response?.message ||
+						'You have been subscribed to the list.',
 					data: response,
 				}))
 				.catch((error) =>
@@ -512,7 +520,9 @@ const { state, actions } = store('prc-block/form', {
 			})
 				.then((response) => ({
 					status: 'success',
-					message: 'You have been subscribed to the selected lists.',
+					message:
+						response?.message ||
+						'You have been subscribed to the selected lists.',
 					data: response,
 				}))
 				.catch((error) =>

@@ -173,7 +173,8 @@ class Form_Response_Not_Spam {
 			return $this->done( $this->move( $id, true ), 'skipped' );
 		}
 
-		$target = Form_Send_Email::resolve_forward_to_for_response( $row );
+		$send_config = Form_Send_Email::resolve_send_config_for_response( $row );
+		$target      = $send_config['forwardTo'] ?? '';
 
 		// Record first. A request that lost its lease while it stalled must not write or send: the
 		// lease check stops most of them, and the conditional write stops the rest. Every status
@@ -199,7 +200,16 @@ class Form_Response_Not_Spam {
 
 		$report = array();
 		try {
-			$outcome = Form_Send_Email::send_notification_outcome( $target, $row['fields'], (string) $row['form_name'], (string) $row['email'], $report, (string) $row['created_at'] );
+			$outcome = Form_Send_Email::send_notification_outcome(
+				$target,
+				$row['fields'],
+				(string) $row['form_name'],
+				(string) $row['email'],
+				$report,
+				(string) $row['created_at'],
+				$send_config['subjectTemplate'] ?? '',
+				array( 'page_title' => static fn(): string => Form_Send_Email::page_title_for_response( $row ) )
+			);
 		} catch ( \Throwable $error ) {
 			// The send may have gone out. The row stays pending and is never sent again.
 			error_log( sprintf( '[prc-block-forms] Sending response %d threw "%s". It stays "pending".', $id, $error->getMessage() ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- VIP routes this to the log stream.

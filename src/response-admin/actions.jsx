@@ -269,8 +269,8 @@ async function setUnread(items, isUnread, refresh) {
 	refresh();
 }
 
-function canCreateCrmContact() {
-	return !!window?.prcFormResponses?.canCreateCrmContact;
+function createContactsPath() {
+	return window?.prcFormResponses?.createContactsPath || '';
 }
 
 function responseHasEmail(item) {
@@ -286,28 +286,23 @@ function responseHasEmail(item) {
 	});
 }
 
-async function createCrmContacts(items, refresh) {
+async function createContacts(items, refresh) {
 	const { createErrorNotice, createSuccessNotice } = dispatch(noticesStore);
 	try {
 		const result = await apiFetch({
-			path: '/prc-api/v3/crm/contacts/from-form-responses',
+			path: createContactsPath(),
 			method: 'POST',
 			data: { ids: items.map((item) => item.id) },
 		});
-		const created = Number(result?.created) || 0;
-		const updated = Number(result?.updated) || 0;
+		const saved = Number(result?.saved) || 0;
 		const skipped = Array.isArray(result?.skipped) ? result.skipped : [];
 
-		if (created || updated) {
+		if (saved) {
 			createSuccessNotice(
 				sprintf(
-					/* translators: 1: created count, 2: updated count */
-					__(
-						'%1$d contact(s) created, %2$d updated.',
-						'prc-block-forms'
-					),
-					created,
-					updated
+					/* translators: %d: number of responses saved to Accounts */
+					__('%d response(s) saved to Accounts.', 'prc-block-forms'),
+					saved
 				),
 				{ type: 'snackbar' }
 			);
@@ -317,7 +312,7 @@ async function createCrmContacts(items, refresh) {
 			const first = skipped[0]?.message
 				? String(skipped[0].message)
 				: __(
-						'Some responses could not create a CRM contact.',
+						'Some responses could not be saved to Accounts.',
 						'prc-block-forms'
 					);
 			createErrorNotice(
@@ -338,7 +333,7 @@ async function createCrmContacts(items, refresh) {
 	} catch {
 		createErrorNotice(
 			__(
-				'Could not create CRM contacts from the selected response(s).',
+				'Could not save the selected response(s) to Accounts.',
 				'prc-block-forms'
 			),
 			{ type: 'snackbar' }
@@ -369,16 +364,16 @@ export default function getActions(refresh) {
 			},
 		},
 		{
-			id: 'create-crm-contact',
-			label: __('Create CRM Contact', 'prc-block-forms'),
+			id: 'create-contact',
+			label: __('Save to Accounts', 'prc-block-forms'),
 			icon: people,
 			supportsBulk: true,
 			isEligible: (item) =>
-				canCreateCrmContact() &&
+				!!createContactsPath() &&
 				!!item?.id &&
 				!item.isSpam &&
 				responseHasEmail(item),
-			callback: (items) => createCrmContacts(items, refresh),
+			callback: (items) => createContacts(items, refresh),
 		},
 		{
 			id: 'mark-read',

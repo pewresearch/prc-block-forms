@@ -10,6 +10,7 @@ import DEFAULT_FORM_TEMPLATE from './constants';
 import MailchimpSubscribeConfigComponent from './action-config/mailchimp-subscribe-config';
 import SendToEmailConfigComponent from './action-config/send-to-email-config';
 import MailchimpSelectConfigComponent from './action-config/mailchimp-select-config';
+import RequestAccessConfigComponent from './action-config/request-access-config';
 
 const MAILCHIMP_SUBSCRIBE_TEMPLATE = [
 	[
@@ -67,6 +68,36 @@ const MAILCHIMP_SELECT_TEMPLATE = [
 	],
 ];
 
+const nameField = (label, name) => [
+	'prc-block/form-input-text',
+	{
+		type: 'text',
+		label,
+		required: true,
+		metadata: { name },
+	},
+];
+
+const REQUEST_ACCESS_TEMPLATE = [
+	nameField('First Name', 'firstName'),
+	nameField('Last Name', 'lastName'),
+	MAILCHIMP_SUBSCRIBE_TEMPLATE[0],
+	['prc-block/form-submit', {}],
+	[
+		'prc-block/form-message',
+		{},
+		[
+			[
+				'core/paragraph',
+				{
+					content:
+						'Thanks. We will email you when your request is approved.',
+				},
+			],
+		],
+	],
+];
+
 /**
  * Register the forms with prc-block/form provider.
  */
@@ -80,6 +111,8 @@ export default function registerDefaultForms() {
 		template: DEFAULT_FORM_TEMPLATE,
 		configDefaults: {
 			forwardTo: '',
+			captureContact: true,
+			subjectTemplate: '',
 		},
 		ConfigComponent: SendToEmailConfigComponent,
 	});
@@ -125,6 +158,26 @@ export default function registerDefaultForms() {
 		ConfigComponent: MailchimpSelectConfigComponent,
 		supportsRedirect: true,
 	});
+
+	if (window.prcBlockFormsRequestAccess) {
+		dispatch('prc-block-library/forms').registerForm({
+			label: 'Request Access',
+			description:
+				'Ask to join an access group. Approvers review each request.',
+			namespace: 'prc-block/form',
+			action: 'requestAccess',
+			method: 'rest',
+			template: REQUEST_ACCESS_TEMPLATE,
+			configDefaults: {
+				groupId: '',
+			},
+			ConfigComponent: RequestAccessConfigComponent,
+		});
+	}
 }
 
-export { MAILCHIMP_SUBSCRIBE_TEMPLATE, MAILCHIMP_SELECT_TEMPLATE };
+export {
+	MAILCHIMP_SUBSCRIBE_TEMPLATE,
+	MAILCHIMP_SELECT_TEMPLATE,
+	REQUEST_ACCESS_TEMPLATE,
+};

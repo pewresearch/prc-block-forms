@@ -196,7 +196,8 @@ class Form {
 			do_action( 'qm/warning', 'Form block misconfigured: missing method, action, or namespace.' );
 			return '<p>Form misconfigured.</p>';
 		}
-		if ( 'rest' === $form_method ) {
+		// The `subscribe` and `subscribeSelect` actions share one view script. It posts to the Mailchimp route with `window.wp.apiFetch` and `window.wp.url`, even though the method is `api`.
+		if ( 'rest' === $form_method || in_array( $form_action, array( 'subscribe', 'subscribeSelect' ), true ) ) {
 			wp_enqueue_script( 'wp-api-fetch' );
 			wp_enqueue_script( 'wp-url' );
 		}
@@ -236,6 +237,15 @@ class Form {
 			} else {
 				unset( $action_config['forwardToSig'] );
 			}
+
+			// Same for the staff subject template: sign the sanitized value, so a cached page cannot be made to send a different subject.
+			$subject_template = Form_Send_Email::sanitize_subject_template( $action_config['subjectTemplate'] ?? '' );
+			if ( '' !== $subject_template ) {
+				$action_config['subjectTemplate']    = $subject_template;
+				$action_config['subjectTemplateSig'] = Form_Send_Email::sign_subject_template( $subject_template );
+			} else {
+				unset( $action_config['subjectTemplate'], $action_config['subjectTemplateSig'] );
+			}
 		}
 
 		/**
@@ -248,6 +258,8 @@ class Form {
 		 * @param \WP_Block|null $block         Form block instance.
 		 */
 		$action_config = (array) apply_filters( 'prc_block_form_action_config', $action_config, $form_action, $block );
+
+		$subscription_term_id = absint( $action_config['subscriptionTermId'] ?? 0 );
 
 		// Where the view script reports funnel events. An empty URL turns tracking off.
 		wp_interactivity_config(
@@ -283,6 +295,12 @@ class Form {
 		$tag->set_attribute( 'data-wp-watch---onProcessing', 'callbacks.onProcessing' );
 		$tag->set_attribute( 'data-wp-watch---onFieldsEdited', 'callbacks.onFieldsEdited' );
 
+		if ( $subscription_term_id > 0 ) {
+			$tag->add_class( 'has-subscription-toggle' );
+			$tag->set_attribute( 'data-wp-class--is-reader-signed-in', Form_Subscription_Toggle::NAMESPACE . '::state.isReaderSignedIn' );
+			$tag->set_attribute( 'data-wp-watch---loadSubscriptions', Form_Subscription_Toggle::NAMESPACE . '::callbacks.loadWhenSignedIn' );
+		}
+
 		// Rewind.
 		$tag->set_bookmark( 'form_start' );
 
@@ -305,42 +323,39 @@ class Form {
 		}
 
 		// Define the interactivity context.
-		$tag->set_attribute(
-			'data-wp-context',
-			wp_json_encode(
-				array(
-					'formId'               => $block_id,
-					'instanceId'           => wp_unique_id( 'prc-block-form-instance-' ),
-					'formPostId'           => $form_post_id,
-					'formName'             => $attributes['formName'] ?? get_the_title() . ' Form',
-					'errors'               => array(),
-					'captchaPassed'        => false,
-					'captchaHidden'        => true,
-					'captchaToken'         => '',
-					'nonceName'            => 'prc-block-form',
-					'nonceToken'           => '',
-					'stopProcessing'       => false,
-					'submissionProcessing' => false,
-					'allowSubmit'          => true,
-					'formMessage'          => false,
-					'submitButtonText'     => null,
-					'submitMethod'         => array(
-						'method'    => $form_method,
-						'action'    => $form_action,
-						'namespace' => $form_namespace,
-					),
-					'actionConfig'         => $action_config,
-					'formPages'            => empty( $form_pages ) ? false : $form_pages,
-					'activePage'           => empty( $form_pages ) ? false : $form_pages[0],
-				)
-			)
+		$context = array(
+			'formId'               => $block_id,
+			'instanceId'           => wp_unique_id( 'prc-block-form-instance-' ),
+			'formPostId'           => $form_post_id,
+			'formName'             => $attributes['formName'] ?? get_the_title() . ' Form',
+			'errors'               => array(),
+			'captchaPassed'        => false,
+			'captchaHidden'        => true,
+			'captchaToken'         => '',
+			'nonceName'            => 'prc-block-form',
+			'nonceToken'           => '',
+			'stopProcessing'       => false,
+			'submissionProcessing' => false,
+			'allowSubmit'          => true,
+			'formMessage'          => false,
+			'submitButtonText'     => null,
+			'submitMethod'         => array(
+				'method'    => $form_method,
+				'action'    => $form_action,
+				'namespace' => $form_namespace,
+			),
+			'actionConfig'         => $action_config,
+			'formPages'            => empty( $form_pages ) ? false : $form_pages,
+			'activePage'           => empty( $form_pages ) ? false : $form_pages[0],
 		);
+		$tag->set_attribute( 'data-wp-context', wp_json_encode( $context ) );
 
 		$content = $tag->get_updated_html();
 
 		// Add errors and processing spinner to the end of the form.
 		$regex       = '/<\/form>/';
-		$replacement = $this->render_errors() . '<div class="wp-block-prc-block-form-processing"><div class="wp-block-prc-block-form-processing_spinner"><span>Processing...</span><span class="wp-block-prc-block-form-processing_status" role="status" aria-live="polite" data-wp-text="state.formStatusMessage"></span></div></div></form>';
+		$toggle      = $subscription_term_id > 0 ? Form_Subscription_Toggle::markup( $action_config ) : '';
+		$replacement = $toggle . $this->render_errors() . '<div class="wp-block-prc-block-form-processing"><div class="wp-block-prc-block-form-processing_spinner"><span>Processing...</span><span class="wp-block-prc-block-form-processing_status" role="status" aria-live="polite" data-wp-text="state.formStatusMessage"></span></div></div></form>';
 		return preg_replace( $regex, $replacement, $content );
 	}
 

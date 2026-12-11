@@ -1,3 +1,5 @@
+import { readerHeaders } from './reader';
+
 const ENDPOINT = '/prc-api/v3/mailchimp/subscribe';
 
 const isPreviewRequest = () => {
@@ -112,6 +114,7 @@ export default async function subscribe({
 		apiFetch({
 			path: `${ENDPOINT}/?${path}`,
 			method: 'POST',
+			headers: readerHeaders(),
 		})
 			.then((response) => {
 				if (response.success) {

@@ -87,6 +87,8 @@ class Form_Response_Log {
 	 *     @type string $status       Response status, one of Form_Response_Repository::STATUSES. Default 'received'.
 	 *     @type array  $fields       The submitted form fields (raw; sanitized and stripped of system fields here).
 	 *     @type bool   $is_spam      A verdict from classify_spam_safely() made before the call. Default: classify here.
+	 *     @type string $ip           The visitor IP. Stored only when given; contact capture reads it as consent evidence.
+	 *     @type string $source_url   The page the entry came from, for a response logged after the visit (a confirmed signup). Default: the request referer.
 	 * }
 	 * @return int|false The response row ID on success, false when logging is disabled or fails.
 	 */
@@ -108,7 +110,8 @@ class Form_Response_Log {
 			}
 		}
 
-		$source_url     = wp_get_referer() ? esc_url_raw( wp_get_referer() ) : '';
+		$source_url     = is_string( $args['source_url'] ?? null ) ? esc_url_raw( $args['source_url'] ) : '';
+		$source_url     = '' !== $source_url ? $source_url : ( wp_get_referer() ? esc_url_raw( wp_get_referer() ) : '' );
 		$source_post_id = 0;
 		if ( $source_url && function_exists( 'wpcom_vip_url_to_postid' ) ) {
 			$source_post_id = wpcom_vip_url_to_postid( $source_url );
@@ -131,6 +134,7 @@ class Form_Response_Log {
 				'source_post_id' => $source_post_id,
 				'user_id'        => get_current_user_id(),
 				'user_agent'     => $user_agent,
+				'ip'             => is_string( $args['ip'] ?? null ) && filter_var( $args['ip'], FILTER_VALIDATE_IP ) ? $args['ip'] : '',
 				'is_spam'        => isset( $args['is_spam'] ) ? (bool) $args['is_spam'] : self::classify_spam_safely( $fields, $args ),
 			)
 		);

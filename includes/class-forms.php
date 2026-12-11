@@ -7,6 +7,8 @@
 
 namespace PRC\Platform\Block_Forms;
 
+use PRC\Primitives\REST_Privacy\Private_Posts_Controller;
+
 /**
  * Registers the `form` custom post type — the management hub for reusable,
  * embeddable forms — and boots the form response logging stack (custom table
@@ -104,7 +106,9 @@ class Forms {
 	 *
 	 * Forms are block-composed definitions (a `prc-block/form` block plus its
 	 * input blocks) that render only where embedded via `prc-block/synced-form`,
-	 * so the post type is not publicly queryable. `presence` support puts the
+	 * so the post type is not publicly queryable. Form content holds the
+	 * send-to-email recipient and access-group ID, so REST reads require
+	 * `edit_posts` (Private_Posts_Controller). `presence` support puts the
 	 * form editor, All Forms list, and synced-form block on the same Presence
 	 * rooms (`postType/form:{id}`).
 	 *
@@ -114,26 +118,27 @@ class Forms {
 		register_post_type(
 			self::POST_TYPE,
 			array(
-				'label'               => __( 'Form', 'prc-block-forms' ),
-				'description'         => __( 'A store for form blocks. Save a form once, embed it anywhere with the Synced Form block, and review its responses centrally.', 'prc-block-forms' ),
-				'labels'              => self::get_labels(),
-				'supports'            => array( 'title', 'editor', 'author', 'custom-fields', 'revisions', 'prc-publish-workflows', 'presence' ),
-				'hierarchical'        => false,
-				'public'              => false,
-				'show_ui'             => true,
-				'show_in_menu'        => true,
-				'menu_icon'           => 'dashicons-feedback',
-				'menu_position'       => 62,
-				'show_in_admin_bar'   => false,
-				'show_in_nav_menus'   => false,
-				'show_in_rest'        => true,
-				'can_export'          => true,
-				'has_archive'         => false,
-				'exclude_from_search' => true,
-				'publicly_queryable'  => false,
-				'rewrite'             => false,
-				'capability_type'     => 'post',
-				'template'            => array( array( 'prc-block/form' ) ),
+				'label'                 => __( 'Form', 'prc-block-forms' ),
+				'description'           => __( 'A store for form blocks. Save a form once, embed it anywhere with the Synced Form block, and review its responses centrally.', 'prc-block-forms' ),
+				'labels'                => self::get_labels(),
+				'supports'              => array( 'title', 'editor', 'author', 'custom-fields', 'revisions', 'prc-publish-workflows', 'presence' ),
+				'hierarchical'          => false,
+				'public'                => false,
+				'show_ui'               => true,
+				'show_in_menu'          => true,
+				'menu_icon'             => 'dashicons-feedback',
+				'menu_position'         => 62,
+				'show_in_admin_bar'     => false,
+				'show_in_nav_menus'     => false,
+				'show_in_rest'          => true,
+				'rest_controller_class' => Private_Posts_Controller::class,
+				'can_export'            => true,
+				'has_archive'           => false,
+				'exclude_from_search'   => true,
+				'publicly_queryable'    => false,
+				'rewrite'               => false,
+				'capability_type'       => 'post',
+				'template'              => array( array( 'prc-block/form' ) ),
 			)
 		);
 	}

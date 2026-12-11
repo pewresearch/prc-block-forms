@@ -82,6 +82,7 @@ class Form_Response_Repository {
 	 *     @type int    $source_post_id Post ID of the page the form was submitted from.
 	 *     @type int    $user_id        Logged-in user ID.
 	 *     @type string $user_agent     Submitter user agent.
+	 *     @type string $ip             Submitter IP address.
 	 * }
 	 * @return int|false The row ID on success, false on failure.
 	 */
@@ -125,11 +126,12 @@ class Form_Response_Repository {
 				'source_post_id' => ! empty( $data['source_post_id'] ) ? absint( $data['source_post_id'] ) : null,
 				'user_id'        => ! empty( $data['user_id'] ) ? absint( $data['user_id'] ) : null,
 				'user_agent'     => ! empty( $data['user_agent'] ) ? $data['user_agent'] : null,
+				'ip'             => ! empty( $data['ip'] ) ? $data['ip'] : null,
 				'is_spam'        => empty( $data['is_spam'] ) ? 0 : 1,
 				// New responses are unread by default unless explicitly marked read.
 				'is_unread'      => array_key_exists( 'is_unread', $data ) ? ( empty( $data['is_unread'] ) ? 0 : 1 ) : 1,
 			),
-			array( '%s', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%s', '%d', '%d' )
+			array( '%s', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%s', '%s', '%d', '%d' )
 		);
 
 		if ( false === $result ) {
@@ -738,6 +740,7 @@ class Form_Response_Repository {
 			'source_post_id' => $row['source_post_id'] ? (int) $row['source_post_id'] : 0,
 			'user_id'        => $row['user_id'] ? (int) $row['user_id'] : 0,
 			'user_agent'     => $row['user_agent'],
+			'ip'             => (string) ( $row['ip'] ?? '' ),
 			'is_spam'        => ! empty( $row['is_spam'] ),
 			'is_unread'      => ! array_key_exists( 'is_unread', $row ) || ! empty( $row['is_unread'] ),
 		);

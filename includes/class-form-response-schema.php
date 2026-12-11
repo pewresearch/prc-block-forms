@@ -35,8 +35,9 @@ class Form_Response_Schema {
 	 * Version 2 added the `is_spam` flag and the (is_spam, created_at) index for spam foldering.
 	 * Version 3 added the `is_unread` flag and the (is_unread, created_at) index for read/unread.
 	 * Version 4 added the source_post_id index for the Source filter.
+	 * Version 5 added the `ip` column, consent evidence for contact capture.
 	 */
-	const SCHEMA_VERSION = '4';
+	const SCHEMA_VERSION = '5';
 
 	/**
 	 * Ensures the responses table matches the current schema version.
@@ -132,6 +133,7 @@ class Form_Response_Schema {
 			source_post_id BIGINT UNSIGNED DEFAULT NULL,
 			user_id BIGINT UNSIGNED DEFAULT NULL,
 			user_agent VARCHAR(255) DEFAULT NULL,
+			ip VARCHAR(45) DEFAULT NULL,
 			is_spam TINYINT(1) NOT NULL DEFAULT 0,
 			is_unread TINYINT(1) NOT NULL DEFAULT 1,
 			PRIMARY KEY  (id),

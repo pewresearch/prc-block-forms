@@ -267,8 +267,8 @@ class Form_List {
 	/**
 	 * Human labels for the registered form actions.
 	 *
-	 * Mirrors `registerForm()` in `src/form/register-forms.js`. Create CRM
-	 * Contact is owned by `prc-crm` and only appears when that plugin is active.
+	 * Mirrors `registerForm()` in `src/form/register-forms.js`. Actions that
+	 * other plugins register come through `prc_block_forms_action_options`.
 	 *
 	 * @return array<int, array{value: string, label: string}>
 	 */
@@ -296,34 +296,20 @@ class Form_List {
 			),
 		);
 
-		if ( self::is_crm_plugin_active() ) {
+		if ( Form_Request_Access::is_available() ) {
 			$options[] = array(
-				'value' => 'createContact',
-				'label' => __( 'Create CRM Contact', 'prc-block-forms' ),
+				'value' => Form_Request_Access::ACTION,
+				'label' => __( 'Request Access (access group)', 'prc-block-forms' ),
 			);
 		}
 
-		return $options;
-	}
-
-	/**
-	 * Whether PRC CRM is active so Create CRM Contact can appear in All Forms.
-	 *
-	 * @return bool
-	 */
-	public static function is_crm_plugin_active() {
-		if ( defined( 'PRC_CRM_FILE' ) ) {
-			return true;
-		}
-
-		if ( ! function_exists( 'is_plugin_active' ) ) {
-			if ( ! defined( 'ABSPATH' ) ) {
-				return false;
-			}
-			require_once ABSPATH . 'wp-admin/includes/plugin.php';
-		}
-
-		return is_plugin_active( 'prc-crm/prc-crm.php' );
+		/**
+		 * Filter the form actions listed in All Forms. Plugins that register
+		 * their own REST form action add it here.
+		 *
+		 * @param array<int, array{value: string, label: string}> $options
+		 */
+		return (array) apply_filters( 'prc_block_forms_action_options', $options );
 	}
 
 	/**

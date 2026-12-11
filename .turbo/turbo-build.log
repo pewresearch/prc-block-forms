@@ -5,7 +5,7 @@
 Browserslist: browsers data (caniuse-lite) is 8 months old. Please run:
   npx update-browserslist-db@latest
   Why you should do it regularly: https://github.com/browserslist/update-db#readme
-assets by chunk 14.2 KiB (id hint: style) 10 assets
+assets by chunk 18.2 KiB (id hint: style) 10 assets
 assets by chunk 4.98 KiB (name: form-submit/index) 4 assets
 assets by path [1m[32msynced-form/[39m[22m 6 KiB 4 assets
 assets by chunk 3.78 KiB (name: form-message/index) 4 assets
@@ -13,33 +13,33 @@ assets by chunk 2.38 KiB (name: form-captcha/index) 4 assets
 assets by path [1m[32mform-message-bindings/[39m[22m 1.29 KiB
   asset [1m[32mform-message-bindings/index.js[39m[22m 943 bytes [1m[32m[emitted][39m[22m [1m[32m[minimized][39m[22m (name: form-message-bindings/index)
   + 2 assets
-assets by chunk 20.9 KiB (name: form/index)
-  asset [1m[32mform/index.js[39m[22m 20.6 KiB [1m[32m[emitted][39m[22m [1m[32m[minimized][39m[22m (name: form/index)
+assets by chunk 23.6 KiB (name: form/index)
+  asset [1m[32mform/index.js[39m[22m 23.3 KiB [1m[32m[emitted][39m[22m [1m[32m[minimized][39m[22m (name: form/index)
   asset [1m[32mform/index.asset.php[39m[22m 299 bytes [1m[32m[emitted][39m[22m (name: form/index)
 assets by chunk 3.24 KiB (name: form-page/index)
   asset [1m[32mform-page/index.js[39m[22m 3.06 KiB [1m[32m[emitted][39m[22m [1m[32m[minimized][39m[22m (name: form-page/index)
   asset [1m[32mform-page/index.asset.php[39m[22m 177 bytes [1m[32m[emitted][39m[22m (name: form-page/index)
 + 10 assets
-orphan modules 287 KiB (javascript) 7.32 KiB (runtime) [1m[33m[orphan][39m[22m 420 modules
+orphan modules 294 KiB (javascript) 7.32 KiB (runtime) [1m[33m[orphan][39m[22m 421 modules
 runtime modules 13.1 KiB 17 modules
-built modules 7.43 KiB (css/mini-extract) 73.7 KiB (javascript) [1m[33m[built][39m[22m
-  cacheable modules 7.43 KiB
+built modules 9.44 KiB (css/mini-extract) 78.6 KiB (javascript) [1m[33m[built][39m[22m
+  cacheable modules 9.44 KiB
     modules by path [1m./src/form-captcha/[39m[22m 279 bytes 2 modules
     modules by path [1m./src/form-message/[39m[22m 1.88 KiB 2 modules
     modules by path [1m./src/form-submit/[39m[22m 2.53 KiB 2 modules
-    css ../../node_modules/css-loader/dist/cjs.js??ruleSet[1].rules[3].use[1]!../../node_modules/postcss-loader/dist/cjs.js??ruleSet[1].rules[3].use[2]!../../node_modules/sass-loader/dist/cjs.js??ruleSet[1].rules[3].use[3]![1m./src/form/style.scss[39m[22m 2.64 KiB [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
+    css ../../node_modules/css-loader/dist/cjs.js??ruleSet[1].rules[3].use[1]!../../node_modules/postcss-loader/dist/cjs.js??ruleSet[1].rules[3].use[2]!../../node_modules/sass-loader/dist/cjs.js??ruleSet[1].rules[3].use[3]![1m./src/form/style.scss[39m[22m 4.65 KiB [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
     css ../../node_modules/css-loader/dist/cjs.js??ruleSet[1].rules[3].use[1]!../../node_modules/postcss-loader/dist/cjs.js??ruleSet[1].rules[3].use[2]!../../node_modules/sass-loader/dist/cjs.js??ruleSet[1].rules[3].use[3]![1m./src/form-page/style.scss[39m[22m 117 bytes [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
-  javascript modules 73.7 KiB
-    [1m./src/form/index.js + 31 modules[39m[22m 44.8 KiB [1m[31m[not cacheable][39m[22m [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
+  javascript modules 78.6 KiB
+    [1m./src/form/index.js + 32 modules[39m[22m 49.8 KiB [1m[31m[not cacheable][39m[22m [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
     [1m./src/form-captcha/index.js + 9 modules[39m[22m 3.57 KiB [1m[31m[not cacheable][39m[22m [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
     [1m./src/form-message/index.js + 12 modules[39m[22m 5.65 KiB [1m[31m[not cacheable][39m[22m [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
     [1m./src/form-message-bindings/index.js + 4 modules[39m[22m 1.89 KiB [1m[31m[not cacheable][39m[22m [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
     + 3 modules
-webpack 5.106.2 compiled [1m[32msuccessfully[39m[22m in 10618 ms
+webpack 5.106.2 compiled [1m[32msuccessfully[39m[22m in 10355 ms
 Browserslist: browsers data (caniuse-lite) is 8 months old. Please run:
   npx update-browserslist-db@latest
   Why you should do it regularly: https://github.com/browserslist/update-db#readme
-assets by chunk 14.2 KiB (id hint: style) 10 assets
+assets by chunk 18.2 KiB (id hint: style) 10 assets
 assets by chunk 4.98 KiB (name: form-submit/index) 4 assets
 assets by path [1m[32msynced-form/[39m[22m 6 KiB 4 assets
 assets by chunk 3.78 KiB (name: form-message/index) 4 assets
@@ -47,43 +47,43 @@ assets by chunk 2.38 KiB (name: form-captcha/index) 4 assets
 assets by path [1m[32mform-message-bindings/[39m[22m 1.29 KiB
   asset [1m[32mform-message-bindings/index.js[39m[22m 943 bytes [1m[33m[compared for emit][39m[22m [1m[32m[minimized][39m[22m (name: form-message-bindings/index)
   + 2 assets
-assets by chunk 20.9 KiB (name: form/index)
-  asset [1m[32mform/index.js[39m[22m 20.6 KiB [1m[33m[compared for emit][39m[22m [1m[32m[minimized][39m[22m (name: form/index)
+assets by chunk 23.6 KiB (name: form/index)
+  asset [1m[32mform/index.js[39m[22m 23.3 KiB [1m[33m[compared for emit][39m[22m [1m[32m[minimized][39m[22m (name: form/index)
   asset [1m[32mform/index.asset.php[39m[22m 299 bytes [1m[33m[compared for emit][39m[22m (name: form/index)
 assets by chunk 3.24 KiB (name: form-page/index)
   asset [1m[32mform-page/index.js[39m[22m 3.06 KiB [1m[33m[compared for emit][39m[22m [1m[32m[minimized][39m[22m (name: form-page/index)
   asset [1m[32mform-page/index.asset.php[39m[22m 177 bytes [1m[33m[compared for emit][39m[22m (name: form-page/index)
 + 10 assets
-orphan modules 287 KiB (javascript) 7.32 KiB (runtime) [1m[33m[orphan][39m[22m 420 modules
+orphan modules 294 KiB (javascript) 7.32 KiB (runtime) [1m[33m[orphan][39m[22m 421 modules
 runtime modules 13.1 KiB 17 modules
-built modules 7.43 KiB (css/mini-extract) 73.7 KiB (javascript) [1m[33m[built][39m[22m
-  cacheable modules 7.43 KiB
+built modules 9.44 KiB (css/mini-extract) 78.6 KiB (javascript) [1m[33m[built][39m[22m
+  cacheable modules 9.44 KiB
     modules by path [1m./src/form-captcha/[39m[22m 279 bytes 2 modules
     modules by path [1m./src/form-message/[39m[22m 1.88 KiB 2 modules
     modules by path [1m./src/form-submit/[39m[22m 2.53 KiB 2 modules
-    css ../../node_modules/css-loader/dist/cjs.js??ruleSet[1].rules[3].use[1]!../../node_modules/postcss-loader/dist/cjs.js??ruleSet[1].rules[3].use[2]!../../node_modules/sass-loader/dist/cjs.js??ruleSet[1].rules[3].use[3]![1m./src/form/style.scss[39m[22m 2.64 KiB [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
+    css ../../node_modules/css-loader/dist/cjs.js??ruleSet[1].rules[3].use[1]!../../node_modules/postcss-loader/dist/cjs.js??ruleSet[1].rules[3].use[2]!../../node_modules/sass-loader/dist/cjs.js??ruleSet[1].rules[3].use[3]![1m./src/form/style.scss[39m[22m 4.65 KiB [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
     css ../../node_modules/css-loader/dist/cjs.js??ruleSet[1].rules[3].use[1]!../../node_modules/postcss-loader/dist/cjs.js??ruleSet[1].rules[3].use[2]!../../node_modules/sass-loader/dist/cjs.js??ruleSet[1].rules[3].use[3]![1m./src/form-page/style.scss[39m[22m 117 bytes [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
-  javascript modules 73.7 KiB
-    [1m./src/form/index.js + 31 modules[39m[22m 44.8 KiB [1m[31m[not cacheable][39m[22m [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
+  javascript modules 78.6 KiB
+    [1m./src/form/index.js + 32 modules[39m[22m 49.8 KiB [1m[31m[not cacheable][39m[22m [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
     [1m./src/form-captcha/index.js + 9 modules[39m[22m 3.57 KiB [1m[31m[not cacheable][39m[22m [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
     [1m./src/form-message/index.js + 12 modules[39m[22m 5.65 KiB [1m[31m[not cacheable][39m[22m [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
     [1m./src/form-message-bindings/index.js + 4 modules[39m[22m 1.89 KiB [1m[31m[not cacheable][39m[22m [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
     + 3 modules
-webpack 5.106.2 compiled [1m[32msuccessfully[39m[22m in 10600 ms
+webpack 5.106.2 compiled [1m[32msuccessfully[39m[22m in 9764 ms
 
-assets by path [1m[32mform/view/[39m[22m 18.5 KiB
-  asset [1m[32mform/view/index.js[39m[22m 18.4 KiB [1m[32m[emitted][39m[22m [javascript module] [1m[32m[minimized][39m[22m (name: form/view/index)
+assets by path [1m[32mform/view/[39m[22m 20.9 KiB
+  asset [1m[32mform/view/index.js[39m[22m 20.8 KiB [1m[32m[emitted][39m[22m [javascript module] [1m[32m[minimized][39m[22m (name: form/view/index)
   asset [1m[32mform/view/index.asset.php[39m[22m 130 bytes [1m[32m[emitted][39m[22m (name: form/view/index)
 assets by path [1m[32mform-captcha/[39m[22m 1.97 KiB
   asset [1m[32mform-captcha/view.js[39m[22m 1.84 KiB [1m[32m[emitted][39m[22m [javascript module] [1m[32m[minimized][39m[22m (name: form-captcha/view)
   asset [1m[32mform-captcha/view.asset.php[39m[22m 130 bytes [1m[32m[emitted][39m[22m (name: form-captcha/view)
-Entrypoint [1mform/view/index[39m[22m 18.5 KiB = [1m[32mform/view/index.js[39m[22m 18.4 KiB [1m[32mform/view/index.asset.php[39m[22m 130 bytes
+Entrypoint [1mform/view/index[39m[22m 20.9 KiB = [1m[32mform/view/index.js[39m[22m 20.8 KiB [1m[32mform/view/index.asset.php[39m[22m 130 bytes
 Entrypoint [1mform-captcha/view[39m[22m 1.97 KiB = [1m[32mform-captcha/view.js[39m[22m 1.84 KiB [1m[32mform-captcha/view.asset.php[39m[22m 130 bytes
-orphan modules 36.4 KiB [1m[33m[orphan][39m[22m 10 modules
-built modules 61.7 KiB [1m[33m[built][39m[22m
-  [1m./src/form/view/index.js + 10 modules[39m[22m 55.5 KiB [1m[31m[not cacheable][39m[22m [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
+orphan modules 44.7 KiB [1m[33m[orphan][39m[22m 13 modules
+built modules 70.3 KiB [1m[33m[built][39m[22m
+  [1m./src/form/view/index.js + 13 modules[39m[22m 64.1 KiB [1m[31m[not cacheable][39m[22m [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
   [1m./src/form-captcha/view.js + 1 modules[39m[22m 6.26 KiB [1m[31m[not cacheable][39m[22m [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
-webpack 5.106.2 compiled [1m[32msuccessfully[39m[22m in 8306 ms
+webpack 5.106.2 compiled [1m[32msuccessfully[39m[22m in 7540 ms
 Block metadata PHP file generated at: build/blocks-manifest.php
 Browserslist: browsers data (caniuse-lite) is 8 months old. Please run:
   npx update-browserslist-db@latest
@@ -135,7 +135,7 @@ Entrypoints:
 You can limit the size of your bundles by using import() or require.ensure to lazy load some parts of your application.
 For more info visit https://webpack.js.org/guides/code-splitting/[39m[22m
 
-webpack 5.106.2 compiled with [1m[33m3 warnings[39m[22m in 59179 ms
+webpack 5.106.2 compiled with [1m[33m3 warnings[39m[22m in 55162 ms
 Browserslist: browsers data (caniuse-lite) is 8 months old. Please run:
   npx update-browserslist-db@latest
   Why you should do it regularly: https://github.com/browserslist/update-db#readme
@@ -187,7 +187,7 @@ Entrypoints:
 You can limit the size of your bundles by using import() or require.ensure to lazy load some parts of your application.
 For more info visit https://webpack.js.org/guides/code-splitting/[39m[22m
 
-webpack 5.106.2 compiled with [1m[33m3 warnings[39m[22m in 59607 ms
+webpack 5.106.2 compiled with [1m[33m3 warnings[39m[22m in 25063 ms
 Browserslist: browsers data (caniuse-lite) is 8 months old. Please run:
   npx update-browserslist-db@latest
   Why you should do it regularly: https://github.com/browserslist/update-db#readme
@@ -232,7 +232,7 @@ Entrypoints:
 You can limit the size of your bundles by using import() or require.ensure to lazy load some parts of your application.
 For more info visit https://webpack.js.org/guides/code-splitting/[39m[22m
 
-webpack 5.106.2 compiled with [1m[33m3 warnings[39m[22m in 56974 ms
+webpack 5.106.2 compiled with [1m[33m3 warnings[39m[22m in 13742 ms
 Browserslist: browsers data (caniuse-lite) is 8 months old. Please run:
   npx update-browserslist-db@latest
   Why you should do it regularly: https://github.com/browserslist/update-db#readme
@@ -240,4 +240,4 @@ asset [1m[32mindex.js[39m[22m 1.43 KiB [1m[32m[emitted][39m[22m [javascr
 orphan modules 210 KiB [1m[33m[orphan][39m[22m 319 modules
 runtime modules 396 bytes 2 modules
 [1m./src/admin-dataview/fields.jsx + 5 modules[39m[22m 2.53 KiB [1m[31m[not cacheable][39m[22m [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
-webpack 5.106.2 compiled [1m[32msuccessfully[39m[22m in 3274 ms
+webpack 5.106.2 compiled [1m[32msuccessfully[39m[22m in 683 ms
