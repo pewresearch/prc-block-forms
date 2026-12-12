@@ -3,7 +3,7 @@
         'name' => 'pewresearch/prc-block-forms',
         'pretty_version' => 'dev-trunk',
         'version' => 'dev-trunk',
-        'reference' => '6feca8affcd0980ddc36bcde5ec41d64cfbbe688',
+        'reference' => '13225950041d3cbe888be9a051b70723a8930009',
         'type' => 'wordpress-plugin',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -13,7 +13,7 @@
         'pewresearch/prc-block-forms' => array(
             'pretty_version' => 'dev-trunk',
             'version' => 'dev-trunk',
-            'reference' => '6feca8affcd0980ddc36bcde5ec41d64cfbbe688',
+            'reference' => '13225950041d3cbe888be9a051b70723a8930009',
             'type' => 'wordpress-plugin',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
