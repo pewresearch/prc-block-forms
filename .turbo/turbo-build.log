@@ -35,7 +35,7 @@ built modules 9.44 KiB (css/mini-extract) 78.6 KiB (javascript) [1m[33m[built]
     [1m./src/form-message/index.js + 12 modules[39m[22m 5.65 KiB [1m[31m[not cacheable][39m[22m [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
     [1m./src/form-message-bindings/index.js + 4 modules[39m[22m 1.89 KiB [1m[31m[not cacheable][39m[22m [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
     + 3 modules
-webpack 5.106.2 compiled [1m[32msuccessfully[39m[22m in 9331 ms
+webpack 5.106.2 compiled [1m[32msuccessfully[39m[22m in 11043 ms
 Browserslist: browsers data (caniuse-lite) is 8 months old. Please run:
   npx update-browserslist-db@latest
   Why you should do it regularly: https://github.com/browserslist/update-db#readme
@@ -69,7 +69,7 @@ built modules 9.44 KiB (css/mini-extract) 78.6 KiB (javascript) [1m[33m[built]
     [1m./src/form-message/index.js + 12 modules[39m[22m 5.65 KiB [1m[31m[not cacheable][39m[22m [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
     [1m./src/form-message-bindings/index.js + 4 modules[39m[22m 1.89 KiB [1m[31m[not cacheable][39m[22m [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
     + 3 modules
-webpack 5.106.2 compiled [1m[32msuccessfully[39m[22m in 10705 ms
+webpack 5.106.2 compiled [1m[32msuccessfully[39m[22m in 11140 ms
 
 assets by path [1m[32mform/view/[39m[22m 20.9 KiB
   asset [1m[32mform/view/index.js[39m[22m 20.8 KiB [1m[32m[emitted][39m[22m [javascript module] [1m[32m[minimized][39m[22m (name: form/view/index)
@@ -83,7 +83,7 @@ orphan modules 44.7 KiB [1m[33m[orphan][39m[22m 13 modules
 built modules 70.3 KiB [1m[33m[built][39m[22m
   [1m./src/form/view/index.js + 13 modules[39m[22m 64.1 KiB [1m[31m[not cacheable][39m[22m [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
   [1m./src/form-captcha/view.js + 1 modules[39m[22m 6.26 KiB [1m[31m[not cacheable][39m[22m [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
-webpack 5.106.2 compiled [1m[32msuccessfully[39m[22m in 7742 ms
+webpack 5.106.2 compiled [1m[32msuccessfully[39m[22m in 8422 ms
 Block metadata PHP file generated at: build/blocks-manifest.php
 Browserslist: browsers data (caniuse-lite) is 8 months old. Please run:
   npx update-browserslist-db@latest
@@ -135,7 +135,7 @@ Entrypoints:
 You can limit the size of your bundles by using import() or require.ensure to lazy load some parts of your application.
 For more info visit https://webpack.js.org/guides/code-splitting/[39m[22m
 
-webpack 5.106.2 compiled with [1m[33m3 warnings[39m[22m in 52573 ms
+webpack 5.106.2 compiled with [1m[33m3 warnings[39m[22m in 61033 ms
 Browserslist: browsers data (caniuse-lite) is 8 months old. Please run:
   npx update-browserslist-db@latest
   Why you should do it regularly: https://github.com/browserslist/update-db#readme
@@ -187,7 +187,7 @@ Entrypoints:
 You can limit the size of your bundles by using import() or require.ensure to lazy load some parts of your application.
 For more info visit https://webpack.js.org/guides/code-splitting/[39m[22m
 
-webpack 5.106.2 compiled with [1m[33m3 warnings[39m[22m in 56257 ms
+webpack 5.106.2 compiled with [1m[33m3 warnings[39m[22m in 62823 ms
 Browserslist: browsers data (caniuse-lite) is 8 months old. Please run:
   npx update-browserslist-db@latest
   Why you should do it regularly: https://github.com/browserslist/update-db#readme
@@ -232,7 +232,7 @@ Entrypoints:
 You can limit the size of your bundles by using import() or require.ensure to lazy load some parts of your application.
 For more info visit https://webpack.js.org/guides/code-splitting/[39m[22m
 
-webpack 5.106.2 compiled with [1m[33m3 warnings[39m[22m in 53921 ms
+webpack 5.106.2 compiled with [1m[33m3 warnings[39m[22m in 56455 ms
 Browserslist: browsers data (caniuse-lite) is 8 months old. Please run:
   npx update-browserslist-db@latest
   Why you should do it regularly: https://github.com/browserslist/update-db#readme
@@ -240,4 +240,4 @@ asset [1m[32mindex.js[39m[22m 1.43 KiB [1m[32m[emitted][39m[22m [javascr
 orphan modules 210 KiB [1m[33m[orphan][39m[22m 319 modules
 runtime modules 396 bytes 2 modules
 [1m./src/admin-dataview/fields.jsx + 5 modules[39m[22m 2.53 KiB [1m[31m[not cacheable][39m[22m [1m[33m[built][39m[22m [1m[33m[code generated][39m[22m
-webpack 5.106.2 compiled [1m[32msuccessfully[39m[22m in 3356 ms
+webpack 5.106.2 compiled [1m[32msuccessfully[39m[22m in 3688 ms
