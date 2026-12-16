@@ -33,7 +33,8 @@ const MAILCHIMP_SUBSCRIBE_TEMPLATE = [
 			[
 				'core/paragraph',
 				{
-					content: 'Thank you for subscribing!',
+					content:
+						'Thanks. We have your request. If we need anything from you, we will email this address.',
 				},
 			],
 		],
@@ -61,7 +62,8 @@ const MAILCHIMP_SELECT_TEMPLATE = [
 			[
 				'core/paragraph',
 				{
-					content: 'Thank you for subscribing!',
+					content:
+						'Thanks. We have your request. If we need anything from you, we will email this address.',
 				},
 			],
 		],
